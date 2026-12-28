@@ -8,6 +8,8 @@
 #import "DevTools/DevTools.h"
 #import "SafeMode/SafeMode.h"
 #import "StdPatch/CEF.h"
+#import "StdPatch/Sidebar.h"
+#import <objc/runtime.h>
 
 static NSMutableString *problems;  // Radian swallows output, so these go in the file
 
@@ -133,7 +135,21 @@ static NSPoint PlaceNamed(NSString *place) {
     return NSZeroPoint;
 }
 
+static NSValue *sPointer;  // on screen, once a step has moved it
+
+/// Some of Radian asks macOS where the pointer is, not the event.
+static void MovePointer(NSWindow *window, NSPoint point) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Method method = class_getClassMethod(NSEvent.class, @selector(mouseLocation));
+        NSPoint (*real)(id, SEL) = (void *)method_getImplementation(method);
+        method_setImplementation(method, imp_implementationWithBlock(^NSPoint(id type) { return sPointer ? sPointer.pointValue : real(type, @selector(mouseLocation)); }));
+    });
+    sPointer = @([window convertPointToScreen:point]);
+}
+
 static void Mouse(NSWindow *window, NSPoint point, NSEventType type) {
+    MovePointer(window, point);
     [NSApp postEvent:[NSEvent mouseEventWithType:type location:point modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
         windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
 }
@@ -156,6 +172,7 @@ static void PointAt(NSString *place) {
     static NSArray<NSTrackingArea *> *last;
     NSWindow *window = BrowserWindow();
     NSPoint point = PlaceNamed(place);
+    MovePointer(window, point);
     NSMutableArray<NSTrackingArea *> *areas = [NSMutableArray array];
     Areas(window.contentView, point, areas);
     void (^cross)(NSTrackingArea *, NSEventType) = ^(NSTrackingArea *area, NSEventType type) {
@@ -203,6 +220,19 @@ static void Type(NSWindow *window, NSString *text) {
     }
 }
 
+/// "cmd-f", or "cmd-shift-j", in the browser window.
+static void Shortcut(NSString *text) {
+    NSWindow *window = BrowserWindow();
+    NSString *key = [text componentsSeparatedByString:@"-"].lastObject;
+    NSEventModifierFlags flags = NSEventModifierFlagCommand | ([text containsString:@"shift-"] ? NSEventModifierFlagShift : 0) | ([text containsString:@"alt-"] ? NSEventModifierFlagOption : 0);
+    static const struct { char key; unsigned short code; } codes[] = { { 'f', 3 }, { 'i', 34 }, { 'j', 38 }, { 'l', 37 }, { 's', 1 }, { 't', 17 }, { 'y', 16 } };
+    unsigned short code = 0;
+    for (size_t i = 0; i < sizeof codes / sizeof *codes; i++) if (codes[i].key == [key characterAtIndex:0]) code = codes[i].code;
+    [window makeKeyAndOrderFront:nil];
+    [NSApp sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:NSProcessInfo.processInfo.systemUptime
+        windowNumber:window.windowNumber context:nil characters:key charactersIgnoringModifiers:key isARepeat:NO keyCode:code]];
+}
+
 /// From one place to the next, "a>b>c", and lets go at the last one.
 static void Drag(NSString *places) {
     NSWindow *window = BrowserWindow();
@@ -218,6 +248,7 @@ static void Drag(NSString *places) {
     __block NSUInteger step = 0;
     NSTimer *timer = [NSTimer timerWithTimeInterval:1 / 60.0 repeats:YES block:^(NSTimer *timer) {
         BOOL up = step >= path.count + 20;  // rests before letting go
+        MovePointer(window, path[MIN(step, path.count - 1)].pointValue);
         if (step == 0 || step < path.count || up)
             [NSApp postEvent:[NSEvent mouseEventWithType:up ? NSEventTypeLeftMouseUp : step ? NSEventTypeLeftMouseDragged : NSEventTypeLeftMouseDown location:path[MIN(step, path.count - 1)].pointValue modifierFlags:0
                 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:up ? 0 : 1] atStart:NO];
@@ -266,6 +297,7 @@ __attribute__((constructor)) static void Inspect(void) {
             [[NSString stringWithFormat:@"%ld %@\n", ([names.firstObject hasPrefix:@"shot:popup"] ? Popup() : [names.firstObject hasPrefix:@"shot:browser"] ? BrowserWindow() : [names.firstObject hasPrefix:@"shot:other"] ? OtherWindow() : window).windowNumber, [names.firstObject substringFromIndex:5]] writeToFile:shot atomically:YES encoding:NSUTF8StringEncoding error:nil];
         else if ([names.firstObject isEqual:@"window:close"]) [window close];
         else if ([names.firstObject isEqual:@"browser:close"]) [BrowserWindow() close];
+        else if ([names.firstObject hasPrefix:@"size:"]) [BrowserWindow() setContentSize:NSSizeFromString([NSString stringWithFormat:@"{%@}", [names.firstObject substringFromIndex:5]])];
         else if ([names.firstObject hasPrefix:@"click:"]) Click([names.firstObject substringFromIndex:6]);
         else if ([names.firstObject hasPrefix:@"press:"]) Mouse(BrowserWindow(), PlaceNamed([names.firstObject substringFromIndex:6]), NSEventTypeLeftMouseDown);
         else if ([names.firstObject hasPrefix:@"release:"]) Mouse(BrowserWindow(), PlaceNamed([names.firstObject substringFromIndex:8]), NSEventTypeLeftMouseUp);
@@ -286,10 +318,16 @@ __attribute__((constructor)) static void Inspect(void) {
             NSPoint point = NSPointFromString([NSString stringWithFormat:@"{%@}", [names.firstObject substringFromIndex:4]]);
             ClickAt(window, NSMakePoint(point.x, NSHeight(window.frame) - point.y));
         } else if ([names.firstObject hasPrefix:@"type:"]) Type(window, [names.firstObject substringFromIndex:5]);
+        else if ([names.firstObject hasPrefix:@"shortcut:"]) Shortcut([names.firstObject substringFromIndex:9]);
         else if ([names.firstObject isEqual:@"key:return"]) Type(window, @"\r");
         else if ([names.firstObject isEqual:@"key:escape"]) Type(window, @"\x1b");
         else if ([names.firstObject hasPrefix:@"drag:"]) Drag([names.firstObject substringFromIndex:5]);
-        else if ([names.firstObject isEqual:@"tabs"]) {
+        else if ([names.firstObject hasPrefix:@"pick:"]) {
+            NSArray<NSString *> *parts = [[names.firstObject substringFromIndex:5] componentsSeparatedByString:@">"];
+            BOOL picked = NO;
+            for (NSView *tab in Tabs()) if (!picked && parts.count == 2 && [TabName(tab) isEqual:parts[0]]) picked = RTPickForTab(tab, parts[1]);
+            if (!picked) [problems appendFormat:@"RT: can't %@\n", names.firstObject];
+        } else if ([names.firstObject isEqual:@"tabs"]) {
             [problems appendString:@"TABS"];
             for (NSView *tab in Tabs()) [problems appendFormat:@" %@", TabName(tab)];
             [problems appendString:@"\n"];

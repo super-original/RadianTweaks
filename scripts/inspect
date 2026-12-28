@@ -13,9 +13,11 @@
 #   open:<urls>     opens pages
 #   film:<row>      switches to a row and records the animation
 #   browser:close   closes the browser window
+#   size:<w>,<h>    resizes it
 #   app:leave       makes Radian think you went to another app, until app:return
 #   key:up key:down key:return key:escape window:close appearance scroll:<points>
-#   menu:<title>    chooses a menu item
+#   menu:<title>    chooses a menu item; pick:<tab>><title> chooses one from a tab's menu
+#   shortcut:cmd-f  presses that in the browser window
 #   drag:A>C+10     drags tab A to 10 points below the middle of tab C
 #   tabs            saves the order of the tabs in <name>.txt
 # It runs behind the desktop, so you can keep using your Mac.
