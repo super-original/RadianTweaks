@@ -2,6 +2,7 @@
 #import "StdPatch/StdPatch.h"
 #import "SafeMode/SafeMode.h"
 #import "Updates/Updates.h"
+#import "Patches/AskPage/AskPage.h"
 #import "Patches/SwipeSpaces/SpaceDots.h"
 
 // Swift can't see inside structs that hold Objective-C strings.

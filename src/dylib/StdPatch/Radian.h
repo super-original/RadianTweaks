@@ -63,3 +63,6 @@
 #define RTRadianSettingsTextField "SettingsTextField"
 #define RTRadianFieldCoordinator "TrackedTextField.Coordinator"
 #define RTRadianSearchSettings "SearchSettings"
+// Find bar and its engine session.
+#define RTRadianFindBar "ShellFindBarView"
+#define RTRadianFindBridge "CEFBridgeSession"

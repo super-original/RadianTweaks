@@ -46,6 +46,12 @@ Suggestions use the first one or two characters and the initials. They are compu
 
 To choose your own words, open **Search → Website Search** with a browser window open. Add or edit a site and separate shortcuts with commas, like `youtube, video, yt`. Edit the list to change or remove a word. Radian keeps the first shortcut. The others are stored locally by site ID, ignore case and follow Radian’s Tab and Space preferences while the tweak is on.
 
+## Ask This Page
+
+Turn on **Ask This Page** in **Tweaks → Search**. Press **⌘F** and type a question. When Find finishes with no matches, **Ask** replaces the “No matches” badge and arrows to give you more typing room. You can keep typing without searching the page again. Change or delete the original unmatched text to resume Find. Click Ask or press Return to ask Apple Intelligence on your Mac. If there are matches, Return still steps through them.
+
+A short answer comes out from under the find bar, with the exact quote it’s from. Click the quote to go to it on the page. Edit the question to start over or press Escape to close Find. The tweak reads the page only when you ask. It can read the page title, selected text, the current heading, rendered text, image descriptions and visible same-origin frames, up to two million characters. It doesn’t analyze image pixels. For long pages it selects passages that fit the model’s context window, so it can miss details. Check the source before relying on an answer.
+
 ## Passkeys
 
 Apple only lets browsers it has approved use passkeys, and Radian isn't one yet. With **Passkeys** on, a small Safari window asks for them instead, with your passkeys from Apple Passwords. If Safari wasn't open, it closes again afterwards.
