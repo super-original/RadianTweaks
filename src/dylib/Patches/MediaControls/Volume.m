@@ -101,10 +101,7 @@ static void LookEverywhere(void (^done)(double)) {
 
 void RTFindVolume(NSView *container, void (^done)(double)) {
     if (!sWaiting) sWaiting = [NSMutableDictionary dictionary];
-    __block int number = 0;
-    if (container) [RTBrowsers() enumerateIndexesUsingBlock:^(NSUInteger each, BOOL *stop) {
-        if (RTBrowserView((int)each).superview == container) number = (int)each, *stop = YES;
-    }];
+    int number = RTBrowserIn(container);
     if (!number) return done(-1);
     if (number != sNumber) {
         Forget();

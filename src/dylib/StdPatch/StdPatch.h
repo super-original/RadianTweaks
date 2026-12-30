@@ -26,6 +26,7 @@ struct RTPatch {
     RTColor color;                          // of its icon
     __unsafe_unretained NSString *glyph;    // what's on that: SVG on a 44 by 44 grid, drawn with white 3 wide lines. Options have none.
     __unsafe_unretained NSString *partOf;   // the key of the tweak it's an option of. Its switch is off limits while that's off.
+    __unsafe_unretained NSString *pointlessWith;  // the key of a tweak that leaves it nothing to do. Its switch is off limits while that's on.
     BOOL onByDefault;                       // on for people who haven't touched its switch
     const char *const *classes;             // what it needs from Radian. Without them it's off and unavailable.
     const char *hides;                      // a view class to make invisible and unclickable. Its space stays.
@@ -53,7 +54,7 @@ void RTInstallPatches(void);
 /// The saved switch. patch->on is what's applied, which also depends on pausing and safe mode.
 BOOL RTSavedOn(RTPatch *patch);
 void RTSavePatch(RTPatch *patch, BOOL on);
-/// NO if it's an option of a tweak that's off.
+/// NO if it's an option of a tweak that's off, or another one leaves it nothing to do.
 BOOL RTSwitchWorks(RTPatch *patch);
 /// Makes every tweak match its saved switch, pausing and safe mode.
 void RTApplySaved(void);

@@ -30,6 +30,6 @@ EOF
 - `radian find ...` clicks what it finds, unless you add something like `text` or `is visible`.
 - Passkeys, passwords, downloads and permission questions are for the user to answer.
 - `agents_apart` means the user keeps agents to the tabs they opened. Open the page yourself with `radian open <url>`, and don't look for a way around it.
-- Exit status 2 means Radian can't be reached. Ask the user to open it and turn on Settings > Tweaks > Command Line.
+- Exit status 2 means Radian can't be reached. Ask the user to open it and turn on Settings > Tweaks > Agents > Command Line.
 
 `radian --help-all` lists every command, `radian <command> --help` explains one, and `radian guide troubleshooting` helps when something doesn't work.

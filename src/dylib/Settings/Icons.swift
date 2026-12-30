@@ -22,6 +22,7 @@ enum Icons {
     private static let sliders = "<path d='M8 15H18M28 15H36M8 29H14M24 29H36'/><circle cx='23' cy='15' r='4'/><circle cx='19' cy='29' r='4'/>"
 
     static let page = image("page", .gray, sliders)
+    static let agents = image("agents", .gray, "<rect x='8.5' y='15' width='27' height='19' rx='6.5'/><path d='M17.5 23V26M26.5 23V26M22 9V15'/>")
     static func icon(of patch: OpaquePointer) -> String? { RTPatchGlyph(patch).flatMap { image(RTPatchKey(patch), RTPatchColor(patch), $0) } }
 
     /// An app's icon from Radian, without the margin macOS has around those. Radian rounds and outlines it.

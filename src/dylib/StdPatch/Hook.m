@@ -29,6 +29,7 @@ Class RTClass(const char *name) {
         for (unsigned i = 0; i < count; i++) {
             NSString *full = @(names[i]), *shortName = nil;
             if ([full hasPrefix:@"Radian."]) shortName = [full substringFromIndex:7];
+            else if (![full hasPrefix:@"_Tt"]) shortName = full;  // written in Objective-C
             NSTextCheckingResult *match = [mangled firstMatchInString:full options:0 range:NSMakeRange(0, full.length)];
             if (match) shortName = [full substringWithRange:[match rangeAtIndex:1]];
             match = [inside firstMatchInString:full options:0 range:NSMakeRange(0, full.length)] ?: [shared firstMatchInString:full options:0 range:NSMakeRange(0, full.length)];

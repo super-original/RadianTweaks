@@ -98,6 +98,14 @@ NSView *RTBrowserView(int number) {
     return view;
 }
 
+int RTBrowserIn(NSView *container) {
+    __block int number = 0;
+    if (container) [RTBrowsers() enumerateIndexesUsingBlock:^(NSUInteger each, BOOL *stop) {
+        if (RTBrowserView((int)each).superview == container) number = (int)each, *stop = YES;
+    }];
+    return number;
+}
+
 static void Retain(void *object) {}
 static int NotLast(void *object) { return 0; }
 static int Yes(void *object) { return 1; }

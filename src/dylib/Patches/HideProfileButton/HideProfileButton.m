@@ -4,6 +4,7 @@ RT_PATCH(HideProfileButton) {
     .key = @"hideProfileButton",
     .order = 20,
     .title = @"Hide Profile Button",
+    .detail = @"For Compact mode only.",
     .section = @"Sidebar",
     .color = RTColorBlue,
     .glyph = @"<g clip-path='url(#slash)' opacity='0.6' fill='white' stroke='none'><circle cx='22' cy='14.5' r='6.5'/>"

@@ -39,11 +39,11 @@ static NSString *Verify(RTPatch *patch) {
 
 RT_PATCH(SettingsSearch) {
     .key = @"settingsSearch",
-    .order = 130,
+    .order = 95,
     .title = @"Settings Search",
-    .section = @"Settings",
+    .section = @"Search",
     .color = RTColorPink,
-    .glyph = @"<path opacity='0.55' d='M8 11.5H36M8 21H15M8 30.5H15'/><circle cx='26' cy='24' r='6.5'/><path d='M31 29L36 34'/>",
+    .glyph = @"<path opacity='0.55' d='M9 11H35M9 20.5H13.5M9 30H15'/><circle cx='25.5' cy='23' r='7.5'/><path d='M31 28.5L36 33.5'/>",
     .classes = RTClasses(RTRadianSettingsSidebar, RTRadianSettingsScroll, RTRadianSettingsSection),
     .available = Available,
     .install = Install,

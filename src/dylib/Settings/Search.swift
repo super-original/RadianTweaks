@@ -93,6 +93,7 @@ import AppKit
         let tabs = sidebarPages(sidebar)
 
         func page(_ pages: [[String]]) -> Value? {
+            if let last = pages.last, let details = Page.categoryPage(last, like: template) { return details }
             if pages.last == Page.path { return Page.page(like: template) }
             Page.open(pages, in: controller)
             again()
@@ -263,6 +264,7 @@ import AppKit
         "privacy/filterLists": "adblock ads ublock easylist", "privacy/https": "secure security", "privacy/clearHistory": "erase remove automatically",
         "privacy/deleteHistory": "erase clear remove data cache cookies", "extensions": "addons plugins", "shortcuts": "keyboard hotkeys keys",
         "radian": "version", "radian/updates": "upgrade version", "radian/releaseTrack": "beta nightly channel updates", "radian/reset": "erase start over",
-        "radianTweaks/remove": "uninstall delete",
+        "radianTweaks/remove": "uninstall delete", "radianTweaks/Websites/popOutBetweenTabs": "pip picture video",
+        "radianTweaks/Tabs & Gestures/previewURL": "url link",
     ]
 }

@@ -272,11 +272,11 @@ static NSString *Verify(RTPatch *patch) {
 
 RT_PATCH(SwipeSpaces) {
     .key = @"swipeSpaces",
-    .order = 25,
+    .order = 50,
     .title = @"Swipe Between Spaces",
     .detail = @"Compact mode already has this.",
-    .section = @"Sidebar",
-    .color = RTColorBlue,
+    .section = @"Tabs & Gestures",
+    .color = RTColorIndigo,
     .glyph = @"<rect x='14' y='9' width='16' height='17' rx='3.5'/><path opacity='0.55' d='M8 12V23M36 12V23'/>"
               "<path d='M12 33H32M15.5 29.5L12 33L15.5 36.5M28.5 29.5L32 33L28.5 36.5'/>",
     .classes = RTClasses(RTRadianSidebar, RTRadianSpaces, RTRadianSpaceSwipe, RTRadianSidebarState, RTRadianTabList),

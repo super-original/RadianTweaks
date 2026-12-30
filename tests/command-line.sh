@@ -121,7 +121,7 @@ if os.path.exists(home + '/bin/radiantweaks'):
     def _():
         subprocess.run([home + '/bin/radiantweaks', 'off', 'commandLine'], check=True, capture_output=True)
         left = lambda: [name for name in ('RadianControl.sock', 'Chromium', 'session.json') if os.path.exists(f'{home}/cli/{name}')]
-        return until(lambda: not left()) and 'Settings > Tweaks > Command Line' in radian('tabs', code=2)
+        return until(lambda: not left()) and 'Settings > Tweaks > Agents > Command Line' in radian('tabs', code=2)
 sys.exit(failed)
 P
 failed=$?

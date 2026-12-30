@@ -14,7 +14,7 @@ import { controlFilePath } from "./socket-folder.ts";
 import { strOf } from "./util/repr.ts";
 import { truthy } from "./util/values.ts";
 
-export const NOT_REACHABLE = "Can't reach Radian. Open it, and turn on Settings > Tweaks > Command Line.";
+export const NOT_REACHABLE = "Can't reach Radian. Open it, and turn on Settings > Tweaks > Agents > Command Line.";
 const SUN_PATH_MAX = 103;
 const CONNECT_TIMEOUT = 5;
 export type HelloWait = { noticeAfter: number; limit: number; say: (line: string) => void };
@@ -105,7 +105,7 @@ export function missingControl(name: string, seen: BrowserSeen = browserSeen()):
   if (!seen.running) return NOT_REACHABLE;
   if (starting(seen)) return STILL_STARTING;
   const missing = name === SOCKET_FILE ? "no control socket was found" : `${name} is missing`;
-  return `Radian is running, but ${missing}. Turn on Settings > Tweaks > Command Line. If you just did, or just opened Radian, try again.`;
+  return `Radian is running, but ${missing}. Turn on Settings > Tweaks > Agents > Command Line. If you just did, or just opened Radian, try again.`;
 }
 
 export function controlMissing(error: unknown): boolean {

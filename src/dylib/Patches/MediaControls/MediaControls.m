@@ -116,11 +116,11 @@ static NSString *Verify(RTPatch *patch) { return [RTPlayer problem]; }
 
 RT_PATCH(MediaControls) {
     .key = @"mediaControls",
-    .order = 30,
+    .order = 25,
     .title = @"Media Controls",
     .section = @"Sidebar",
     .color = RTColorBlue,
-    .glyph = @"<path opacity='0.55' d='M8 34H36'/><path d='M17 10V25L30 17.5Z'/>",
+    .glyph = @"<path fill='white' d='M16.5 9.5V25.5L30 17.5Z'/><path opacity='0.55' d='M25 34H35.5'/><path d='M8.5 34H20'/>",
     .classes = RTClasses(RTRadianSidebar, RTRadianSpaces, RTRadianTabList, RTRadianSession),
     .available = Available,
     .install = Install,

@@ -9,7 +9,7 @@ RT_PATCH(HideAddTabButton) {
     .title = @"Hide Add Tab Button",
     .section = @"Sidebar",
     .color = RTColorBlue,
-    .glyph = @"<path clip-path='url(#slash)' opacity='0.6' d='M22 9.5V34.5M9.5 22H34.5'/><path d='M10.5 10.5L33.5 33.5'/>",
+    .glyph = @"<path clip-path='url(#slash)' opacity='0.6' d='M22 9.5V34.5M9.5 22H34.5'/><path d='M9.5 9.5L34.5 34.5'/>",
     .classes = RTTabListClasses,
     .hides = RTRadianAddTabRow,
     .apply = Apply,

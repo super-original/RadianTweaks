@@ -72,7 +72,7 @@ static NSString *Verify(RTPatch *patch) {
 
 RT_PATCH(CommandLine) {
     .key = @"commandLine",
-    .order = 40,
+    .order = 130,
     .title = @"Command Line",
     .detail = @"Lets agents and scripts use any page you’re signed in to.",
     .section = @"Agents",

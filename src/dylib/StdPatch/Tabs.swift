@@ -1,7 +1,7 @@
 // Radian's own list of windows and tabs, read by property name. Everything here is nil or empty if a name changes.
 import AppKit
 
-private func child(_ object: Any?, _ name: String) -> Any? {
+func child(_ object: Any?, _ name: String) -> Any? {
     guard let object else { return nil }
     var mirror: Mirror? = Mirror(reflecting: object)
     while let current = mirror {
@@ -21,7 +21,7 @@ private func flatten(_ value: Any) -> Any? {
 private func raw(_ value: Any?) -> Any? { child(value, "rawValue") }
 private func text(_ id: UUID?) -> String? { id?.uuidString.lowercased() }
 
-private func pairs(_ dictionary: Any?) -> [(key: Any, value: Any)] {
+func pairs(_ dictionary: Any?) -> [(key: Any, value: Any)] {
     guard let dictionary else { return [] }
     return Mirror(reflecting: dictionary).children.compactMap { pair in
         let parts = Array(Mirror(reflecting: pair.value).children)
@@ -196,5 +196,22 @@ private func elements(_ array: Any?) -> [Any] { array.map { Mirror(reflecting: $
     /// The one in front first.
     @objc static func all() -> [BrowserWindow] {
         NSApp.orderedWindows.compactMap(BrowserWindow.init) + NSApp.windows.filter { !NSApp.orderedWindows.contains($0) }.compactMap(BrowserWindow.init)
+    }
+}
+
+/// Radian's browsing data.
+@objc(RTProfiles) final class Profiles: NSObject {
+    private static weak var registry: AnyObject?
+
+    /// The id of the browsing data CEF's side of a profile has. Nil for a private one.
+    @objc(identifierOf:) static func identifier(of engine: NSObject?) -> String? {
+        // It's the same for every window, and history can be cleared without one.
+        for window in NSApp.windows {
+            if registry != nil { break }
+            registry = child(child(child(window.windowController, "model"), "host"), "registry") as AnyObject?
+        }
+        guard let engine else { return nil }
+        for (key, profile) in pairs(child(registry, "_dataProfiles")) where child(profile, "backend") as? NSObject === engine { return raw(key) as? String }
+        return nil
     }
 }

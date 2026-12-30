@@ -191,7 +191,7 @@ static void Apply(RTPatch *patch) {
 
 RT_PATCH(AgentFolder) {
     .key = @"agentFolder",
-    .order = 41,
+    .order = 131,
     .title = @"Keep Agents in Their Own Folder",
     .section = @"Agents",
     .partOf = @"commandLine",

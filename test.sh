@@ -13,9 +13,10 @@ for compact in NO YES; do
   rm -f $RADIANTWEAKS_TEST $RADIANPATCH_HOME/safe-mode.plist
   rm -rf $RADIANPATCH_HOME/cli/RadianControl.sock $RADIANPATCH_HOME/cli/Chromium  # left by a copy that was closed
   $RADIANPATCH_APP/Contents/MacOS/Radian --isolated-profile -showsSidebar YES -controlsInSidebar $compact >$test/test.log 2>&1 & pid=$!
-  for _ in {1..240}; do [[ -s $RADIANTWEAKS_TEST ]] && break; kill -0 $pid 2>/dev/null || break; sleep 0.25; done
+  # Allow for the pairwise scenarios and the time to open and close both windows.
+  for _ in {1..480}; do [[ -s $RADIANTWEAKS_TEST ]] && break; kill -0 $pid 2>/dev/null || break; sleep 0.25; done
   close_copy $pid
-  [[ -s $RADIANTWEAKS_TEST ]] || { echo "✗ Radian closed, or didn't finish in a minute"; tail -5 $test/test.log; exit 1; }
+  [[ -s $RADIANTWEAKS_TEST ]] || { echo "✗ Radian closed, or didn't finish in two minutes"; tail -5 $test/test.log; exit 1; }
 done
 python3 - $reports <<'P'
 import json, sys

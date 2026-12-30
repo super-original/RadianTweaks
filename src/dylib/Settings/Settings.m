@@ -102,6 +102,19 @@ static void KeyDown(NSWindow *self, SEL _cmd, NSEvent *event) {
     ((void (*)(id, SEL, NSEvent *))sKeyDown)(self, _cmd, event);
 }
 
+static IMP sLayoutCredit;
+
+/// Radian keeps the image and the arrow at the top, for credits with long texts. Ours is short, so they look off there.
+static void LayoutCredit(NSView *self, SEL _cmd) {
+    ((void (*)(id, SEL))sLayoutCredit)(self, _cmd);
+    NSTextField *title = RTObject(self, "title");
+    if (![title isKindOfClass:NSTextField.class] || ![RTPage.creditTitles containsObject:title.stringValue]) return;
+    for (NSView *view in @[ RTObject(self, "icon") ?: NSNull.null, RTObject(self, "arrow") ?: NSNull.null ]) {
+        if (![view isKindOfClass:NSView.class]) continue;
+        [view setFrameOrigin:NSMakePoint(NSMinX(view.frame), round((NSHeight(self.bounds) - NSHeight(view.frame)) / 2))];
+    }
+}
+
 static NSWindow *SettingsWindow(void) {
     for (NSWindow *window in NSApp.windows) if (window.visible && [window isKindOfClass:RTClass(RTRadianSettingsWindow)]) return window;
     return nil;
@@ -135,4 +148,5 @@ void RTInstallSettings(void) {
     if (!RTPage.isSupported || !Install()) return RTLog(@"Radian's settings changed, so there is no Tweaks page");
     [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidFinishLaunchingNotification object:nil queue:nil usingBlock:^(NSNotification *note) { ShowTweaksOnce(); }];
     sKeyDown = RTHook(RTRadianSettingsWindow, @selector(keyDown:), (IMP)KeyDown);
+    sLayoutCredit = RTHook(RTRadianSettingsCredit, @selector(layout), (IMP)LayoutCredit);
 }

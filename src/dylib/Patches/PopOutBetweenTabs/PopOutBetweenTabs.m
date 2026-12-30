@@ -18,11 +18,11 @@ static void Install(RTPatch *patch) {
 RT_PATCH(PopOutBetweenTabs) {
     .key = @"popOutBetweenTabs",
     .order = 120,
-    .title = @"Pop Out Videos Only Between Tabs",
+    .title = @"Pop Out Only Between Tabs",
+    .detail = @"When you switch to another app, videos stay in their page.",
     .section = @"Websites",
     .color = RTColorGreen,
-    .glyph = @"<path opacity='0.6' d='M37 18V15C37 12.2 34.8 10 32 10H12C9.2 10 7 12.2 7 15V29C7 31.8 9.2 34 12 34H16'/>"
-              "<rect x='21' y='23' width='17' height='12' rx='3.5' fill='white' stroke='none'/>",
+    .glyph = @"<path d='M36.5 18V15.5C36.5 12.5 34 10 31 10H13C10 10 7.5 12.5 7.5 15.5V28.5C7.5 31.5 10 34 13 34H16.5'/><rect x='21' y='23' width='17' height='12' rx='3.5' fill='white' stroke='none'/>",
     .classes = RTClasses(RTRadianVideoPopOut),
     .available = Available,
     .install = Install,

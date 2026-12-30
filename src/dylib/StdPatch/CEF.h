@@ -41,3 +41,5 @@ BOOL RTBrowserSend(int number, NSData *json);
 RTCounted *RTBrowserObserve(int number, RTObserver *observer);
 /// CEF's own view.
 NSView *RTBrowserView(int number);
+/// The one whose view is in a tab's container. 0 if there's none.
+int RTBrowserIn(NSView *container);

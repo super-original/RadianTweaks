@@ -64,7 +64,8 @@ RTPatch *RTPatchNamed(NSString *key) {
 
 BOOL RTSwitchWorks(RTPatch *patch) {
     RTPatch *whole = patch->partOf ? RTPatchNamed(patch->partOf) : NULL;
-    return !whole || RTSavedOn(whole);
+    RTPatch *other = patch->pointlessWith ? RTPatchNamed(patch->pointlessWith) : NULL;
+    return (!whole || RTSavedOn(whole)) && (!other || !RTSavedOn(other));
 }
 
 BOOL RTSavedOn(RTPatch *patch) { return [RTDefaults() objectForKey:patch->key] ? [RTDefaults() boolForKey:patch->key] : patch->onByDefault; }

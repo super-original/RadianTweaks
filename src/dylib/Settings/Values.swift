@@ -74,6 +74,24 @@ enum Layout {
         return fields
     }
 
+    /// The type of one property, whether or not the class's others can be read.
+    static func type(of name: String, in owner: AnyClass) -> Any.Type? {
+        guard class_getInstanceVariable(owner, name) != nil else { return nil }
+        return records(pointer(owner).load(fromByteOffset: 64, as: UnsafeRawPointer.self)).first { $0.name == name }?.type
+    }
+
+    /// What a function returns, if it's one that takes nothing.
+    static func result(ofFunctionWithoutParameters type: Any.Type) -> Any.Type? {
+        let metadata = pointer(type)
+        guard metadata.load(as: Int.self) == 0x302, metadata.load(fromByteOffset: 8, as: Int.self) & 0xFFFF == 0 else { return nil }
+        return metadata.load(fromByteOffset: 16, as: Any.Type.self)
+    }
+
+    static func size(of type: Any.Type) -> Int {
+        func size<T>(_: T.Type) -> Int { MemoryLayout<T>.size }
+        return _openExistential(type, do: size)
+    }
+
     private static var knownCases: [ObjectIdentifier: [(name: String, type: Any.Type?)]] = [:]
 
     /// An enum's cases in the order of their numbers, with the type of the value for those that have one. Empty for anything else.
@@ -270,4 +288,13 @@ final class Value {
 
     /// Part of a tuple.
     subscript(index: Int) -> Value? { Layout.element(index, ofTuple: type).map { Value($0.type, at: memory + $0.offset, in: self) } }
+}
+
+extension Value {
+    /// Put an edited copy of a case's payload back without assuming its layout.
+    func replace(_ name: String, with payload: Value) {
+        guard Layout.enumCase(name, of: type)?.type == payload.type else { return }
+        func replace<T>(_: T.Type) { set(case: name, payload.memory.assumingMemoryBound(to: T.self).pointee) }
+        _openExistential(payload.type, do: replace)
+    }
 }

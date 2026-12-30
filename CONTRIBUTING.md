@@ -26,12 +26,20 @@ The design follows [DiaTweaks](https://github.com/JaceThings/DiaTweaks). It has 
 `make patch NAME=HideFooButton` starts one in `src/dylib/Patches`. It then has a switch in Settings, a place in `radiantweaks list` and in the tests.
 
 - To hide something, set `.hides` to its view class. To find that, run `defaults write com.radiantweaks devTools -bool YES`, reopen Radian and choose **Help > RadianTweaks: Copy View Tree**.
-- Give it an icon in the style of Radian's own. `.color` goes by topic, and `.glyph` is SVG on a 44 by 44 grid: white 3 wide rounded lines, at least 6 from the edge, with less important parts at 50 to 60% opacity. `Settings/Icons.swift` draws the rest. `scripts/inspect icons Tweaks` takes a picture of the page.
-- For an option of another tweak, set `.partOf` to that tweak's key. Options have no icon, like Radian's.
+- `.section` is the page it's on: **Sidebar**, **Tabs & Gestures**, **Search**, **Websites** or **Agents**. Give it an `.order` between those of its neighbors there. A new section also needs an icon, in `Category` in `Settings/Page.swift`.
+- Give it an icon in the style of Radian's own. `.color` goes by topic, and `.glyph` is SVG on a 44 by 44 grid: white 3 wide rounded lines, at least 6 from the edge, with what's around the main shape at 50 to 60% opacity. Never fade the main shape itself, except under a slash. `Settings/Icons.swift` draws the rest. `scripts/inspect icons Tweaks` takes a picture of the page.
+- For an option of another tweak, set `.partOf` to that tweak's key. They share a card. Options have no icon, like Radian's.
+- If another tweak leaves it nothing to do, set `.pointlessWith` to that tweak's key. Its switch is then greyed out while the other one is on.
 - For anything else, add hooks with `RTHook` in `.install`, change open windows in `.apply`, and list the classes it needs in `.classes`. If it needs something that isn't a class, check for that in `.available`. Give it a `.verify` that looks at Radian's views, not at your own hooks.
 - To change a value Radian passes to its SwiftUI views, use `RTChangeEnvironment`. `Updates.m` does. To replace a macOS function Radian calls, use `RTReplaceFunction`.
 - To run a script in web pages, use `RTInstallPageScript`. `Passkeys` does. Pages can send it anything, so check what arrives, and ask `findOrigin:` which site it's from. Never send `Runtime.enable`: sites can tell, and some captchas turn people away for it.
 - Radian's class names go in `StdPatch/Radian.h`.
+
+## Pull requests
+
+Open one pull request per tweak, so each can be reviewed, tried and merged without waiting for the others. A tweak's own options belong in the same one, and so do changes to shared code that only it needs. Fixes to different tweaks go in separate ones too.
+
+In your first one, add yourself to `Settings/Contributors.swift`, with a picture in the folder next to it. The Tweaks page then thanks you.
 
 ## The command line
 
@@ -51,7 +59,7 @@ Nothing here touches your own Radian. Tests use a separate copy in `build/test`,
 - `make check` runs without Radian. It tests the patcher on a stand-in app.
 - `make test` tries every tweak, alone and in pairs, in the copy. It also uses the `radian` command on test pages, signs in to a test page with a stand-in for Safari, and has Radian's installer update a stand-in app with tweaks in it.
 - `scripts/test-copy --open` opens the copy to try things yourself.
-- `scripts/inspect page Tweaks "Hide Add Tab Button"` presses things in Settings and saves pictures of the result.
+- `scripts/inspect page Tweaks Sidebar "Hide Add Tab Button"` presses things in Settings and saves pictures of the result.
 
 ## Releasing
 
