@@ -96,41 +96,7 @@ static void PlaceAddress(NSView *toolbar, NSView *leading) {
     if (!NSEqualRects(address.frame, frame)) address.frame = frame;
 }
 
-static const void *kAppearance = &kAppearance;  // the one Radian gave the sidebar's button
-
-/// That button is on the page's toolbar now, which can be light in dark mode.
-static void ColorButton(NSView *shell, NSView *toolbar) {
-    NSView *button = RTObject(shell, "sidebarButton"), *other = RTObject(toolbar, "navigationGroup");
-    NSAppearance *appearance = other && !IsCompact(shell) && Shift(shell) < 0 ? other.effectiveAppearance : objc_getAssociatedObject(button, kAppearance);
-    if (button.appearance != appearance && ![button.appearance.name isEqual:appearance.name]) button.appearance = appearance;
-}
-
-static void PlaceLeading(NSView *shell) {
-    for (NSView *clip in shell.subviews) {
-        if (![clip isKindOfClass:RTClass(RTRadianToolbarClip)] || clip.hidden) continue;
-        for (NSView *toolbar in clip.subviews) {
-            NSView *leading = [toolbar isKindOfClass:RTClass(RTRadianToolbar)] ? RTObject(toolbar, "leading") : nil;
-            if (!leading) continue;
-            NSRect frame = PlaceOf(leading);
-            if (!objc_getAssociatedObject(leading, kPlace)) SetPlace(leading, frame);
-            frame.origin.x += Room(shell, toolbar, leading);
-            if (!NSEqualRects(leading.frame, frame)) leading.frame = frame;
-            PlaceAddress(toolbar, leading);
-            ColorButton(shell, toolbar);
-        }
-    }
-}
-
-/// The same for the bar of another page in Split View.
-static void PlaceBar(NSView *shell, NSView *bar) {
-    NSRect place = PlaceOf(bar), frame = place;
-    if (NSIsEmptyRect(place)) return;
-    NSPoint start = [bar.superview convertPoint:place.origin toView:shell];
-    CGFloat room = start.y < 36 ? MIN(MAX(0, ButtonsEnd(shell) - start.x), NSWidth(place)) : 0;
-    frame.origin.x += room, frame.size.width -= room;
-    if (!NSEqualRects(bar.frame, frame)) bar.frame = frame;
-}
-
+/// The bars of the other pages in Split View.
 static void ForBars(NSView *shell, void (^use)(NSView *bar)) {
     static const void *kBar = &kBar;
     for (NSView *split in shell.subviews) {
@@ -148,6 +114,72 @@ static void ForBars(NSView *shell, void (^use)(NSView *bar)) {
         }
         if (bar) use(bar);
     }
+}
+
+static const void *kAppearance = &kAppearance;  // the one Radian gave the sidebar's button
+static const void *kFilter = &kFilter;          // and how it draws the window's dots
+
+static NSView *TitleBar(NSView *shell) {
+    NSView *bar = [shell.window standardWindowButton:NSWindowCloseButton].superview;
+    return bar.window == shell.window && !(shell.window.styleMask & NSWindowStyleMaskFullScreen) ? bar : nil;
+}
+
+/// In Split View every page has its own buttons, and Radian covers the window's with dots that only make a dark
+/// sidebar lighter, or a light one darker. The dots of a page do the same on its bar. nil is how Radian draws them.
+static void ColorDots(NSView *shell, NSAppearance *appearance) {
+    BOOL dark = [[appearance bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]] isEqual:NSAppearanceNameDarkAqua];
+    for (CALayer *dots in TitleBar(shell).layer.sublayers) for (CALayer *dot in dots.delegate ? nil : dots.sublayers) {
+        NSString *now = dot.compositingFilter, *filter = appearance ? (dark ? @"plusL" : @"plusD") : objc_getAssociatedObject(dot, kFilter);
+        if (![now isKindOfClass:NSString.class] || !([now isEqual:@"plusL"] || [now isEqual:@"plusD"]) || !filter || [filter isEqual:now]) continue;
+        if (!objc_getAssociatedObject(dot, kFilter)) objc_setAssociatedObject(dot, kFilter, now, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        CGFloat white = [filter isEqual:@"plusL"];
+        [CATransaction begin];
+        CATransaction.disableActions = YES;
+        dot.compositingFilter = filter;
+        if (dot.backgroundColor) dot.backgroundColor = [NSColor colorWithWhite:white alpha:CGColorGetAlpha(dot.backgroundColor)].CGColor;
+        if (dot.borderWidth) dot.borderColor = [NSColor colorWithWhite:white alpha:CGColorGetAlpha(dot.borderColor)].CGColor;
+        [CATransaction commit];
+    }
+}
+
+/// The window's buttons are on a page's toolbar now, which can be light in dark mode. In Split View that isn't always
+/// the page in use.
+static void ColorButtons(NSView *shell, NSView *toolbar) {
+    NSView *button = RTObject(shell, "sidebarButton"), *other = RTObject(toolbar, "navigationGroup");
+    __block NSAppearance *under = other && !IsCompact(shell) && Shift(shell) < 0 ? other.effectiveAppearance : nil;
+    if (under) ForBars(shell, ^(NSView *bar) {
+        NSPoint start = [bar.superview convertPoint:PlaceOf(bar).origin toView:shell];
+        if (!bar.hiddenOrHasHiddenAncestor && !NSIsEmptyRect(PlaceOf(bar)) && start.y < 36 && start.x < ButtonsEnd(shell)) under = bar.effectiveAppearance;
+    });
+    ColorDots(shell, under);
+    NSAppearance *appearance = under ?: objc_getAssociatedObject(button, kAppearance);
+    if (button.appearance != appearance && ![button.appearance.name isEqual:appearance.name]) button.appearance = appearance;
+}
+
+static void PlaceLeading(NSView *shell) {
+    for (NSView *clip in shell.subviews) {
+        if (![clip isKindOfClass:RTClass(RTRadianToolbarClip)] || clip.hidden) continue;
+        for (NSView *toolbar in clip.subviews) {
+            NSView *leading = [toolbar isKindOfClass:RTClass(RTRadianToolbar)] ? RTObject(toolbar, "leading") : nil;
+            if (!leading) continue;
+            NSRect frame = PlaceOf(leading);
+            if (!objc_getAssociatedObject(leading, kPlace)) SetPlace(leading, frame);
+            frame.origin.x += Room(shell, toolbar, leading);
+            if (!NSEqualRects(leading.frame, frame)) leading.frame = frame;
+            PlaceAddress(toolbar, leading);
+            ColorButtons(shell, toolbar);
+        }
+    }
+}
+
+/// The same for the bar of another page in Split View.
+static void PlaceBar(NSView *shell, NSView *bar) {
+    NSRect place = PlaceOf(bar), frame = place;
+    if (NSIsEmptyRect(place)) return;
+    NSPoint start = [bar.superview convertPoint:place.origin toView:shell];
+    CGFloat room = start.y < 36 ? MIN(MAX(0, ButtonsEnd(shell) - start.x), NSWidth(place)) : 0;
+    frame.origin.x += room, frame.size.width -= room;
+    if (!NSEqualRects(bar.frame, frame)) bar.frame = frame;
 }
 
 static const char *const kPages[] = { RTRadianPage, RTRadianStartPage, RTRadianHistoryPage, RTRadianErrorPage };
@@ -188,11 +220,6 @@ static void Put(NSView *shell, NSView *view) {
 #pragma mark Window buttons
 
 static const void *kMoved = &kMoved;  // how far this moved them
-
-static NSView *TitleBar(NSView *shell) {
-    NSView *bar = [shell.window standardWindowButton:NSWindowCloseButton].superview;
-    return bar.window == shell.window && !(shell.window.styleMask & NSWindowStyleMaskFullScreen) ? bar : nil;
-}
 
 static CGFloat MoveButtons(NSView *shell, NSView *bar, CGFloat by) {
     CGFloat before = [objc_getAssociatedObject(bar, kMoved) doubleValue];
@@ -291,7 +318,7 @@ static void PutBack(NSView *shell) {
         back(view);
         if ([view isKindOfClass:RTClass(RTRadianToolbarClip)]) for (NSView *toolbar in view.subviews) if ([toolbar isKindOfClass:RTClass(RTRadianToolbar)]) back(RTObject(toolbar, "leading")), back(RTObject(toolbar, "omnibox"));
     }
-    ColorButton(shell, nil);
+    ColorButtons(shell, nil);
     ForBars(shell, back);
     for (size_t i = 0; i < sizeof kPages / sizeof *kPages; i++) for (NSView *page in RTViews(kPages[i])) if (ShellAround(page) == shell) back(page), MirrorFade(page, NO);
     NSView *bar = TitleBar(shell);
@@ -427,12 +454,15 @@ static void Install(RTPatch *patch) {
         layout(shell, @selector(layout));
         if (ours) PutAll(shell);
     }));
-    __block void (*recolor)(id, SEL);
-    recolor = (void *)RTHook(RTRadianToolbar, @selector(viewDidChangeEffectiveAppearance), imp_implementationWithBlock(^(NSView *toolbar) {
-        recolor(toolbar, @selector(viewDidChangeEffectiveAppearance));
-        NSView *shell = sOn ? ShellAround(toolbar) : nil;
-        if (shell) PlaceLeading(shell);
-    }));
+    static const char *const bars[] = { RTRadianToolbar, RTRadianSplitBar };
+    for (size_t i = 0; i < sizeof bars / sizeof *bars; i++) {
+        __block void (*recolor)(id, SEL);
+        recolor = (void *)RTHook(bars[i], @selector(viewDidChangeEffectiveAppearance), imp_implementationWithBlock(^(NSView *bar) {
+            recolor(bar, @selector(viewDidChangeEffectiveAppearance));
+            NSView *shell = sOn ? ShellAround(bar) : nil;
+            if (shell) PlaceLeading(shell);
+        }));
+    }
     __block void (*setAppearance)(id, SEL, NSAppearance *);
     setAppearance = (void *)RTHook(RTRadianGlassGroup, @selector(setAppearance:), imp_implementationWithBlock(^(NSView *group, NSAppearance *appearance) {
         NSView *shell = RT_CALLED_BY_RADIAN && sOn && IsShell(group.superview) ? group.superview : nil;
