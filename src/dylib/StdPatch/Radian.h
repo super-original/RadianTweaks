@@ -16,7 +16,6 @@
 #define RTRadianSpaceSwipe "SpaceSwipeReader.SwipeView"
 #define RTRadianSidebarState "SidebarColumnState"
 // What fills a browser window, and what it places in there.
-#define RTRadianShell "BrowserShellView"
 #define RTRadianPane "ShellPaneView"
 #define RTRadianSplitPane "ShellSplitPaneView"
 #define RTRadianSplitJoint "SplitPaneJointView"
@@ -57,8 +56,6 @@
 // History navigation draws its indicator over the current pane.
 #define RTRadianHistorySwipe "ShellHistorySwipeIndicator"
 #define RTRadianNotices "ShellTransientNoticesView"
-#define RTRadianPane "ShellPaneView"
-#define RTRadianPaneBorder "ContentPaneBorder.BorderView"
 #define RTRadianFrame "ShellMaterialView"
 #define RTRadianMaterial "NativeMaterial.MaterialView"
 

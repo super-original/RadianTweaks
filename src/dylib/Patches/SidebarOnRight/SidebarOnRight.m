@@ -38,7 +38,7 @@ static CGFloat Shift(NSView *shell) {
 }
 
 static BOOL IsMirrored(NSView *shell, NSView *view) {
-    return view == RTObject(shell, "sidebarContainer") || view == RTObject(shell, "resizeHandle") || view == RTObject(shell, "peekRegion");
+    return view == RTObject(shell, "sidebarContainer") || view == RTObject(shell, "resizeHandle") || view == RTObject(shell, "peekRegion") || view == RTObject(shell, "material");
 }
 
 /// What Radian places in the shell itself and has to move. The rest fills the window, or is right where it is.
@@ -59,11 +59,18 @@ static CGFloat ButtonsEnd(NSView *shell) {
     return shell.window.styleMask & NSWindowStyleMaskFullScreen ? 0 : 86;
 }
 
-/// How much the start of the toolbar has to move for them.
+/// Where the first button at the start of the toolbar is in there. NO if there's none.
+static BOOL FindFirst(NSView *leading, CGFloat *first) {
+    *first = CGFLOAT_MAX;
+    for (NSView *view in leading.subviews) if (!view.hidden && !NSIsEmptyRect(view.frame)) *first = MIN(*first, NSMinX(view.frame));
+    return *first < CGFLOAT_MAX;
+}
+
+/// How much the start of the toolbar has to move for them. What it's in is as wide as the window with bezels, and only
+/// as wide as the page without.
 static CGFloat Room(NSView *shell, NSView *toolbar, NSView *leading) {
-    CGFloat first = CGFLOAT_MAX;
-    for (NSView *view in leading.subviews) if (!view.hidden && !NSIsEmptyRect(view.frame)) first = MIN(first, NSMinX(view.frame));
-    return first == CGFLOAT_MAX ? 0 : MAX(0, ButtonsEnd(shell) - Shift(shell) - NSMinX(PlaceOf(leading)) - first - NSMinX(toolbar.frame));
+    CGFloat first;
+    return FindFirst(leading, &first) ? MAX(0, ButtonsEnd(shell) - [toolbar convertPoint:PlaceOf(leading).origin toView:shell].x - first) : 0;
 }
 
 static NSView *ShellAround(NSView *view) {
@@ -209,7 +216,8 @@ static CGFloat PutButtons(NSView *shell) {
     return MoveButtons(shell, bar, round(NSWidth(shell.bounds) - NSMaxX(sidebar) + slid + slid * MAX(1, NSWidth(sidebar) / kSlide)));
 }
 
-/// The material behind everything has the shape of the page cut out of it, and nothing that can't be mirrored.
+/// The material has the shape of the page cut out of it, and nothing that can't be mirrored. Without bezels it's only
+/// behind the sidebar, so its place is mirrored too.
 static void MirrorMaterial(NSView *shell, BOOL on) {
     CALayer *layer = [(NSView *)RTObject(shell, "material") layer];
     CGFloat middle = (0.5 - layer.anchorPoint.x) * NSWidth(layer.bounds);
@@ -370,7 +378,7 @@ static void Adopt(NSView *shell) {
 }
 
 static void Install(RTPatch *patch) {
-    static const char *const names[] = { RTRadianPane, RTRadianPaneBorder, RTRadianToolbarClip, RTRadianRecessOverlay, RTRadianRecessTopEdge, RTRadianSidebarPeek, RTRadianSidebarResize, RTRadianToolbarGroup,
+    static const char *const names[] = { RTRadianFrame, RTRadianPane, RTRadianPaneBorder, RTRadianToolbarClip, RTRadianRecessOverlay, RTRadianRecessTopEdge, RTRadianSidebarPeek, RTRadianSidebarResize, RTRadianToolbarGroup,
         RTRadianSplitPane, RTRadianSplitJoint, RTRadianSplitDivider, RTRadianSplitBar, RTRadianAddress, RTRadianPage, RTRadianStartPage, RTRadianHistoryPage, RTRadianErrorPage };
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) HookFrame(names[i]);
     __block void (*layout)(id, SEL);
@@ -427,6 +435,19 @@ static NSString *Verify(RTPatch *patch) {
         if (RTBool(handle, "growsLeading") != patch->on) return @"its edge resizes the wrong way";
         for (NSView *page in shell.subviews)
             if ([page isKindOfClass:RTClass(RTRadianPane)] && !page.hidden && NSWidth(NSIntersectionRect(page.frame, sidebar.frame)) > 1) return @"the page is under the sidebar";
+        NSView *material = RTObject(shell, "material");
+        if (!material.hidden && !NSContainsRect(NSInsetRect(material.frame, -1, -1), sidebar.frame)) return @"there’s nothing behind the sidebar";
+        for (NSView *clip in shell.subviews) {
+            if (!patch->on || ![clip isKindOfClass:RTClass(RTRadianToolbarClip)] || clip.hidden) continue;
+            for (NSView *toolbar in clip.subviews) {
+                NSView *leading = [toolbar isKindOfClass:RTClass(RTRadianToolbar)] ? RTObject(toolbar, "leading") : nil;
+                CGFloat first;
+                if (!leading || !FindFirst(leading, &first)) continue;
+                CGFloat start = [leading convertPoint:NSMakePoint(first, 0) toView:shell].x, end = ButtonsEnd(shell);
+                BOOL moved = NSMinX(leading.frame) != NSMinX(PlaceOf(leading));
+                if (start < end - 1 || (moved && start > end + 1)) return @"the toolbar’s buttons aren’t next to the window’s";
+            }
+        }
         NSView *close = [shell.window standardWindowButton:NSWindowCloseButton];
         if (TitleBar(shell) && !close.hidden && IsCompact(shell) && NSMinX(close.superview.frame) >= 0) {
             CGFloat x = NSMinX([close convertRect:close.bounds toView:nil]);
@@ -443,7 +464,7 @@ RT_PATCH(SidebarOnRight) {
     .section = @"Sidebar",
     .color = RTColorBlue,
     .glyph = @"<rect x='7' y='10' width='30' height='24' rx='5'/><path opacity='0.55' d='M27 10V34'/>",
-    .classes = RTClasses(RTRadianShell, RTRadianPane, RTRadianPaneBorder, RTRadianToolbarClip, RTRadianToolbar, RTRadianSidebarPeek, RTRadianSidebarResize, RTRadianSidebarState),
+    .classes = RTClasses(RTRadianShell, RTRadianPane, RTRadianPaneBorder, RTRadianToolbarClip, RTRadianToolbar, RTRadianSidebarPeek, RTRadianSidebarResize, RTRadianSidebarState, RTRadianFrame),
     .available = Available,
     .install = Install,
     .apply = Apply,
