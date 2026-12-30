@@ -6,7 +6,7 @@
 // mirrored, and the page and what's on it move along to the other side.
 
 static BOOL sOn;
-static const CGFloat kSlide = 150;     // Radian moves the window buttons a little further than this to hide them
+static const CGFloat kSlide = 110;     // Radian moves the window buttons a little further than this to hide them
 static const void *kPlace = &kPlace;  // where Radian thinks a view is
 
 /// Not the small one that Radian draws in Settings.
@@ -218,8 +218,7 @@ static CGFloat PutButtons(NSView *shell) {
 
 /// The material has the shape of the page cut out of it, and nothing that can't be mirrored. Without bezels it's only
 /// behind the sidebar, so its place is mirrored too.
-static void MirrorMaterial(NSView *shell, BOOL on) {
-    CALayer *layer = [(NSView *)RTObject(shell, "material") layer];
+static void MirrorInside(CALayer *layer, BOOL on) {
     CGFloat middle = (0.5 - layer.anchorPoint.x) * NSWidth(layer.bounds);
     CATransform3D mirrored = on ? CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(middle, 0, 0), -1, 1, 1), -middle, 0, 0) : CATransform3DIdentity;
     if (CATransform3DEqualToTransform(layer.sublayerTransform, mirrored)) return;
@@ -227,6 +226,44 @@ static void MirrorMaterial(NSView *shell, BOOL on) {
     CATransaction.disableActions = YES;
     layer.sublayerTransform = mirrored;
     [CATransaction commit];
+}
+
+static const void *kRound = &kRound;  // the corners Radian made round
+
+/// In fullscreen the page is only round next to the sidebar or another page, and not at the edge of the screen.
+static void RoundPage(NSView *page, BOOL on) {
+    static const CACornerMask left = kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner, right = kCALayerMaxXMinYCorner | kCALayerMaxXMaxYCorner;
+    CACornerMask round = [objc_getAssociatedObject(page.layer, kRound) unsignedIntegerValue];
+    if (on && round == left) round = (NSMinX(page.frame) > 1 ? left : 0) | (NSMaxX(page.frame) < NSWidth(page.superview.bounds) - 1 ? right : 0);
+    if (page.layer.maskedCorners != round) page.layer.maskedCorners = round;
+    for (NSView *line in page.superview.subviews) if ([line isKindOfClass:RTClass(RTRadianPaneBorder)]) MirrorInside(line.layer, on && round == right);
+}
+
+/// Radian changes which corners are round after it has placed everything, without placing anything again.
+@interface RTRoundCorners : NSObject
+@end
+@implementation RTRoundCorners
+static BOOL sRounding;
+- (void)observeValueForKeyPath:(NSString *)path ofObject:(CALayer *)layer change:(NSDictionary *)change context:(void *)context {
+    if (sRounding) return;
+    objc_setAssociatedObject(layer, kRound, @(layer.maskedCorners), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSView *page = (NSView *)layer.delegate;
+    if (sOn && [page isKindOfClass:NSView.class] && IsShell(page.superview)) sRounding = YES, RoundPage(page, YES), sRounding = NO;
+}
+@end
+
+static void RoundPages(NSView *shell, BOOL on) {
+    static RTRoundCorners *corners;
+    if (!corners) corners = [RTRoundCorners new];
+    for (NSView *page in shell.subviews) {
+        if (![page isKindOfClass:RTClass(RTRadianPane)] || !page.layer) continue;
+        if (!objc_getAssociatedObject(page.layer, kRound)) {
+            if (!on) continue;
+            objc_setAssociatedObject(page.layer, kRound, @(page.layer.maskedCorners), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [page.layer addObserver:corners forKeyPath:@"maskedCorners" options:0 context:NULL];
+        }
+        sRounding = YES, RoundPage(page, on), sRounding = NO;
+    }
 }
 
 static void PutAll(NSView *shell) {
@@ -238,7 +275,8 @@ static void PutAll(NSView *shell) {
     PlaceLeading(shell);
     ForBars(shell, ^(NSView *bar) { PlaceBar(shell, bar); });
     PutButtons(shell);
-    MirrorMaterial(shell, YES);
+    MirrorInside([(NSView *)RTObject(shell, "material") layer], YES);
+    RoundPages(shell, YES);
     busy = NO;
 }
 
@@ -258,7 +296,8 @@ static void PutBack(NSView *shell) {
     for (size_t i = 0; i < sizeof kPages / sizeof *kPages; i++) for (NSView *page in RTViews(kPages[i])) if (ShellAround(page) == shell) back(page), MirrorFade(page, NO);
     NSView *bar = TitleBar(shell);
     if (bar) MoveButtons(shell, bar, 0);
-    MirrorMaterial(shell, NO);
+    MirrorInside([(NSView *)RTObject(shell, "material") layer], NO);
+    RoundPages(shell, NO);
 }
 
 #pragma mark Hooks
