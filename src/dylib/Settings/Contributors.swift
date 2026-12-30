@@ -13,6 +13,7 @@ struct Contributor {
         Contributor(name: "Pixelied", picture: "pixelied", work: "Tab previews, liquid swipes and search shortcuts."),
         Contributor(name: "Mehul", picture: "m3hu1", work: "Dimmed closed pinned tabs.", login: "m3hu1"),
         Contributor(name: "thepeacemonk", picture: "peacemonk", work: "Icon Picker and Tint Pinned Tabs."),
+        Contributor(name: "manavo-o", picture: "manavo", work: "Ask This Page."),
     ]
 
     /// The Makefile puts the pictures into the add-on, so showing them doesn't need the internet.
