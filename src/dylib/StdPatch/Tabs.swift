@@ -18,8 +18,8 @@ private func flatten(_ value: Any) -> Any? {
 }
 
 /// Radian's ids are structs with a raw value.
-private func raw(_ value: Any?) -> Any? { child(value, "rawValue") }
-private func text(_ id: UUID?) -> String? { id?.uuidString.lowercased() }
+func raw(_ value: Any?) -> Any? { child(value, "rawValue") }
+func text(_ id: UUID?) -> String? { id?.uuidString.lowercased() }
 
 func pairs(_ dictionary: Any?) -> [(key: Any, value: Any)] {
     guard let dictionary else { return [] }

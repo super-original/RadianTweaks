@@ -331,7 +331,7 @@ private final class LoadingBarStyle {
   private static var bars = [ObjectIdentifier: LoadingBarStyle]()
   private static let pending = NSHashTable<NSView>.weakObjects()
   private static var scheduled = false
-  private static let pinned = NSHashTable<NSView>.weakObjects()
+  private static let pinned = NSMapTable<NSView, NSString>.weakToStrongObjects()
   private static var tinting = false
 
   @objc static func setOn(_ on: Bool) {
@@ -363,21 +363,26 @@ private final class LoadingBarStyle {
 
   /// For a pinned tab that was just laid out, so its color doesn't come a frame late.
   @objc static func update(tab row: NSView, in list: NSView) {
-    guard on, !tinting, row.window != nil, pinned.contains(row) else { return }
+    guard on, !tinting, row.window != nil, let id = pinned.object(forKey: row) as String? else { return }
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    tint(row, in: list)
+    tint(row, id, in: list)
     CATransaction.commit()
   }
 
-  private static func pinnedTabs(_ list: NSView) -> [NSView] { pairs(child(list, "tiles")).compactMap { $0.value as? NSView } }
+  private static func pinnedTabs(_ list: NSView) -> [(row: NSView, id: String)] {
+    pairs(child(list, "tiles")).compactMap { tile in
+      let item = Mirror(reflecting: tile.key).children.first?.value
+      return (tile.value as? NSView).map { ($0, text(item as? UUID ?? raw(item) as? UUID) ?? "") }
+    }
+  }
 
   /// Returns its loading bar.
-  @discardableResult private static func tint(_ row: NSView, in list: NSView) -> ObjectIdentifier? {
+  @discardableResult private static func tint(_ row: NSView, _ id: String, in list: NSView) -> ObjectIdentifier? {
     tinting = true
     defer { tinting = false }
     let layers = iconLayers(in: row)
-    let color = icon(of: row, layers: layers).flatMap { TintColor.dominantColor(of: $0) }
+    let color = IconPicker.pickedColor(id, in: row) ?? icon(of: row, layers: layers).flatMap { TintColor.dominantColor(of: $0) }
     let key = ObjectIdentifier(row)
     if RTBool(row, "isSelected") {
       let tile = tiles[key] ?? TileTint(row)
@@ -404,9 +409,9 @@ private final class LoadingBarStyle {
     var seenTiles = Set<ObjectIdentifier>()
     var seenBars = Set<ObjectIdentifier>()
     for list in lists where list.window != nil {
-      for row in pinnedTabs(list) {
-        pinned.add(row)
-        let bar = tint(row, in: list)
+      for (row, id) in pinnedTabs(list) {
+        pinned.setObject(id as NSString, forKey: row)
+        let bar = tint(row, id, in: list)
         if let bar { seenBars.insert(bar) }
         if tiles[ObjectIdentifier(row)] != nil { seenTiles.insert(ObjectIdentifier(row)) }
       }

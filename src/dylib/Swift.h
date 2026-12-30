@@ -17,3 +17,4 @@ static inline BOOL RTPatchUnavailable(RTPatch *patch) { return patch->unavailabl
 int64_t RTPreviewMemory(NSView *container);
 void RTEndPreviewMemory(void);
 static inline BOOL RTPatchOn(NSString *key) { RTPatch *p = RTPatchNamed(key); return p && p->on; }
+NSData * _Nonnull RTIconData(void);

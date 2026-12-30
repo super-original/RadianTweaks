@@ -32,6 +32,12 @@ Turn on **Tab Hover Previews** in **Tweaks → Tabs & Gestures**. Choose which d
 
 **Estimated memory** shows the main renderer’s footprint from CEF’s task manager. It can include shared work or leave out other processes. Missing details are omitted. If none of the selected details are available, the preview stays hidden.
 
+## Icon Picker
+
+Turn on **Icon Picker** in **Tweaks → Tabs & Gestures**. Right-click a tab and choose **Change Icon…**, or Option-click a tab or folder in the sidebar. You can also right-click a folder and click the icon beside its name. Search for an icon or browse by category, then click one to use it.
+
+Click the color circle to pick a color. Folders keep their original shape and shading. Choose **Folder only** to keep the color and remove the symbol. The star saves or removes a favorite. You can keep up to five. **Apply** saves the color, and **Restore** brings back the original icon. Choices stay on this Mac.
+
 ## Smart Search Shortcuts
 
 Turn on **Smart Search Shortcuts** in **Tweaks → Search**. For a site named **YouTube**, try `y`, `yo` or `yt`, then press **Tab** and type your query. The editor shows which shortcuts are available. Radian’s Tab activation must be on. A space after a suggested shortcut keeps ordinary typing intact.
@@ -124,3 +130,5 @@ The add-on runs inside your browser with everything Radian is allowed to do, lik
 ## License
 
 [MIT](LICENSE). The `radian` command is a changed copy of Ardia's, under the [Apache License 2.0](radian-cli/LICENSE). [Its readme](radian-cli/README.md) lists the changes and the other software in it.
+
+The [Dooicons](https://dooicons.vercel.app/) Stroke icons are included under the [MIT license](src/dylib/Patches/IconPicker/LICENSE.txt).
