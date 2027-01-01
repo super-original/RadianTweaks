@@ -305,8 +305,8 @@ private final class FolderTint {
       let dest = out.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
     alpha.interpolationQuality = .high
     alpha.draw(mask, in: CGRect(x: 0, y: 0, width: 128, height: 128))
-    let width = side * (expanded ? 0.35 : 0.32)
-    let height = side * (expanded ? 0.267 : 0.32)
+    let width = side * (expanded ? 0.46 : 0.44)
+    let height = side * (expanded ? 0.35 : 0.44)
     let perspective = expanded ? 0.13 : 0.0
     let center = Double(pixels) / 2
     for py in 0..<pixels {
@@ -449,9 +449,9 @@ private final class FolderTint {
     lastBounds = b
     lastScale = density
     let side = min(b.width, b.height) * density
-    let pixels = max(2, Int(ceil(side * 0.21)) * 2)
+    let pixels = max(2, Int(ceil(side * 0.28)) * 2)
     let size = CGFloat(pixels) / density
-    let offset = b.height * (expanded ? 0.15 : 0.1125) * (preview ? -1 : 1)
+    let offset = b.height * (expanded ? 0.145 : 0.105) * (preview ? -1 : 1)
     let x = ((b.midX - size / 2) * density).rounded() / density
     let y = ((b.midY + offset - size / 2) * density).rounded() / density
     symbol.contentsScale = density
@@ -560,6 +560,12 @@ private struct PickerPanel: View {
     prefs.set(Array(([name] + recent.filter { $0 != name }).prefix(48)), forKey: "dooRecent")
     save([name, hex])
   }
+  static let panelCorner: CGFloat = 28
+  static let panelWidth: CGFloat = 320
+  static let panelHeight: CGFloat = 444
+  private static let barHeight: CGFloat = 40
+  private static let barInset: CGFloat = 8
+
   var search: some View {
     HStack(spacing: 8) {
       Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -577,14 +583,16 @@ private struct PickerPanel: View {
           Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
         }
       }
-    }.font(.system(size: 15)).padding(.horizontal, 11).frame(height: 30)
+    }.font(.system(size: 14)).padding(.horizontal, 13).frame(height: Self.barHeight)
       .glassEffect(.regular, in: Capsule())
       .overlay(
         Capsule().strokeBorder(
           focused ? Color.accentColor.opacity(0.65) : .clear,
           lineWidth: 1.5)
       )
-      .padding(.horizontal, 10).padding(.vertical, 10)
+      .padding(.horizontal, Self.barInset)
+      .padding(.top, Self.barInset)
+      .padding(.bottom, 6)
   }
   private struct IconCell: View {
     let key: String
@@ -631,7 +639,7 @@ private struct PickerPanel: View {
     }.scrollIndicators(.hidden).id("\(category)-\(query)")
   }
   var palette: some View {
-    VStack(spacing: 17) {
+    VStack(spacing: 16) {
       HStack {
         Button {
           editing = false
@@ -650,10 +658,10 @@ private struct PickerPanel: View {
           .glassEffect(.regular.tint(ink.opacity(0.12)), in: Capsule())
         Spacer()
         if folder { Button("Folder only") { name = "folder-default" }.buttonStyle(.glass) }
-      }
-      Spectrum(tint: $tint).id(revision)
-      VStack(spacing: 12) {
-        favoriteStrip
+      }.padding(.horizontal, 12).padding(.top, 12)
+      Spectrum(tint: $tint).id(revision).padding(.horizontal, 14)
+      VStack(spacing: 10) {
+        favoriteStrip.padding(.horizontal, 8)
         HStack(spacing: 10) {
           Button {
             save(nil)
@@ -663,9 +671,9 @@ private struct PickerPanel: View {
           Button(action: apply) {
             actionLabel("check-tick-single", "Apply")
           }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
-        }.buttonBorderShape(.capsule).controlSize(.large)
+        }.buttonBorderShape(.capsule).controlSize(.large).padding(.horizontal, 12).padding(.bottom, 12)
       }
-    }.padding(18)
+    }
   }
   private func actionLabel(_ icon: String, _ title: String) -> some View {
     HStack(spacing: 6) {
@@ -713,52 +721,60 @@ private struct PickerPanel: View {
           swatch(i)
           if i < 4 { Spacer(minLength: 2) }
         }
-      }.padding(.horizontal, 9).frame(height: 42)
+      }.padding(.horizontal, 6).frame(height: Self.barHeight)
         .glassEffect(.regular, in: Capsule())
       Button(action: favorite) {
         Image(nsImage: saved ? Art.savedStar : Art.image("star"))
-          .resizable().renderingMode(.template).frame(width: 21, height: 21)
+          .resizable().renderingMode(.template).frame(width: 20, height: 20)
           .foregroundStyle(saved ? Color(nsColor: .systemOrange) : Color.primary)
-          .frame(width: 42, height: 42).contentShape(Circle())
+          .frame(width: Self.barHeight, height: Self.barHeight).contentShape(Circle())
       }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: Circle())
         .disabled(full).opacity(full ? 0.4 : 1).help(hint).accessibilityLabel(hint)
     }.animation(.snappy(duration: 0.18), value: favorites)
   }
 
   var footer: some View {
-    HStack(spacing: 3) {
+    HStack(spacing: 0) {
       ForEach(Self.groups.indices, id: \.self) { i in
         Button {
           category = i
           query = ""
           focused = false
         } label: {
-          Image(nsImage: Art.image(Self.groups[i].0)).resizable().frame(width: 17, height: 17)
-            .frame(width: 30, height: 30).background(
-              category == i && query.isEmpty ? Color.primary.opacity(0.13) : .clear, in: Circle()
+          Image(nsImage: Art.image(Self.groups[i].0)).resizable().frame(width: 16, height: 16)
+            .frame(width: 28, height: 28).background(
+              category == i && query.isEmpty ? Color.primary.opacity(0.14) : .clear, in: Circle()
             )
             .contentShape(Circle())
         }.help(Self.groups[i].1).accessibilityLabel(Self.groups[i].1)
+        Spacer(minLength: 0)
       }
-      Divider().frame(height: 17)
+      Divider().frame(height: 16)
+      Spacer(minLength: 0)
       Button {
         focused = false
         editing = true
       } label: {
         Circle().fill(ink).overlay(Circle().strokeBorder(.secondary.opacity(0.4))).frame(
           width: 20, height: 20
-        ).frame(width: 30, height: 30)
+        ).frame(width: 28, height: 28)
       }.help("Choose a color or manage favorites").accessibilityLabel("Choose a color")
+      Spacer(minLength: 0)
       Button {
         save(nil)
       } label: {
-        Image(systemName: "arrow.counterclockwise").frame(width: 28, height: 30)
+        Image(systemName: "arrow.counterclockwise").frame(width: 28, height: 28)
       }.help("Restore original")
-    }.frame(maxWidth: .infinity).frame(height: 42)
+    }.padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: Self.barHeight)
       .glassEffect(.regular, in: Capsule())
-      .padding(.horizontal, 8).padding(.bottom, 8)
+      .padding(.horizontal, Self.barInset)
+      .padding(.top, 4)
+      .padding(.bottom, Self.barInset)
   }
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Self.panelCorner, style: .continuous)
+    let backing = scheme == .dark ? Color(white: 0.13).opacity(0.86) : Color(white: 0.97).opacity(0.90)
+    let border = scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.10)
     Group {
       if editing {
         palette
@@ -769,8 +785,13 @@ private struct PickerPanel: View {
           footer
         }.onAppear { focused = true }
       }
-      // Keep the arrow and outer surface on the same native popover material.
-    }.buttonStyle(.plain).frame(width: 320, height: 444)
+    }
+    .buttonStyle(.plain)
+    .frame(width: Self.panelWidth, height: Self.panelHeight)
+    .background(backing, in: shape)
+    .clipShape(shape)
+    .glassEffect(.regular, in: shape)
+    .overlay(shape.strokeBorder(border, lineWidth: 0.5).allowsHitTesting(false))
   }
   func favorite() {
     if let i = favorites.firstIndex(of: hex) {
@@ -929,15 +950,108 @@ private final class Decoration {
   }
 
   @objc static var refreshLists: (() -> Void)?
-  private static var monitor: Any?, pop: NSPopover?
-  private final class PopoverDelegate: NSObject, NSPopoverDelegate {
-    func popoverDidClose(_ notification: Notification) {
-      guard let closed = notification.object as? NSPopover, closed === IconPicker.pop else { return }
-      IconPicker.pop = nil
-      Art.trim()
+  private static var monitor: Any?, pop: PickerWindow?
+
+  private final class PickerWindow: NSPanel {
+    private var dismissMonitor: Any?
+    private var observers: [NSObjectProtocol] = []
+    private weak var hostWindow: NSWindow?
+    private var closed = false
+    var onClose: (() -> Void)?
+
+    init(rootView: PickerPanel, anchor row: NSView) {
+      super.init(
+        contentRect: NSRect(x: 0, y: 0, width: PickerPanel.panelWidth, height: PickerPanel.panelHeight),
+        styleMask: [.borderless, .nonactivatingPanel],
+        backing: .buffered,
+        defer: false
+      )
+      isOpaque = false
+      backgroundColor = .clear
+      hasShadow = true
+      isMovableByWindowBackground = false
+      hidesOnDeactivate = true
+      animationBehavior = .none
+      let host = NSHostingController(rootView: rootView)
+      host.view.wantsLayer = true
+      host.view.layer?.backgroundColor = NSColor.clear.cgColor
+      host.view.layer?.cornerRadius = PickerPanel.panelCorner
+      host.view.layer?.cornerCurve = .continuous
+      host.view.layer?.masksToBounds = true
+      contentViewController = host
+      if let parent = row.window {
+        hostWindow = parent
+        appearance = parent.effectiveAppearance
+        position(relativeTo: row, in: parent)
+        parent.addChildWindow(self, ordered: .above)
+        let nc = NotificationCenter.default
+        for name in [
+          NSWindow.willCloseNotification,
+          NSWindow.didResizeNotification,
+          NSWindow.didMoveNotification,
+        ] {
+          observers.append(nc.addObserver(forName: name, object: parent, queue: .main) { [weak self] _ in
+            self?.close()
+          })
+        }
+        observers.append(nc.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+          self?.close()
+        })
+      }
+      dismissMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
+        guard let self else { return event }
+        if event.type == .keyDown && event.keyCode == 53 {
+          self.close()
+          return nil
+        }
+        if (event.type == .leftMouseDown || event.type == .rightMouseDown) && event.window !== self {
+          self.close()
+        }
+        return event
+      }
+    }
+
+    private func position(relativeTo row: NSView, in parent: NSWindow) {
+      let rowInWindow = row.convert(row.bounds, to: nil)
+      let rowOnScreen = parent.convertToScreen(rowInWindow)
+      let screen = (parent.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+      let cardW = PickerPanel.panelWidth, cardH = PickerPanel.panelHeight
+      let gap: CGFloat = 8, margin: CGFloat = 12
+      var cardX = rowOnScreen.maxX + gap
+      if cardX + cardW + margin > screen.maxX {
+        cardX = rowOnScreen.minX - gap - cardW
+      }
+      cardX = max(screen.minX + margin, min(cardX, screen.maxX - margin - cardW))
+      var cardY = rowOnScreen.midY - cardH / 2
+      let bounds = parent.frame.height >= cardH + margin * 2 ? parent.frame.intersection(screen) : screen
+      if bounds.height >= cardH + margin * 2 {
+        cardY = max(bounds.minY + margin, min(cardY, bounds.maxY - margin - cardH))
+      } else {
+        cardY = max(screen.minY + margin, min(cardY, screen.maxY - margin - cardH))
+      }
+      setFrameOrigin(NSPoint(x: cardX.rounded(), y: cardY.rounded()))
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+    override func cancelOperation(_ sender: Any?) { close() }
+
+    override func close() {
+      guard !closed else { return }
+      closed = true
+      if let dismissMonitor { NSEvent.removeMonitor(dismissMonitor) }
+      dismissMonitor = nil
+      for obs in observers { NotificationCenter.default.removeObserver(obs) }
+      observers.removeAll()
+      if let parent = hostWindow {
+        parent.removeChildWindow(self)
+        if NSApp.isActive { parent.makeKey() }
+      }
+      super.close()
+      onClose?()
+      onClose = nil
     }
   }
-  private static let popoverDelegate = PopoverDelegate()
   private static let pending = NSHashTable<NSView>.weakObjects()
   private static var scheduled = false
 
@@ -1215,12 +1329,14 @@ private final class Decoration {
         refreshLists?()
         for list in RTViews(RTRadianTabList) { PinnedTint.update(list) }
       }, name: v[0], tint: Color(nsColor: Art.color(v[1])))
-    let p = NSPopover()
+    let p = PickerWindow(rootView: panel, anchor: row)
     pop = p
-    p.delegate = popoverDelegate
-    p.behavior = .transient
-    p.contentViewController = NSHostingController(rootView: panel)
-    p.show(relativeTo: row.bounds, of: row, preferredEdge: .maxX)
+    p.onClose = { [weak p] in
+      if IconPicker.pop === p { IconPicker.pop = nil }
+      Art.trim()
+    }
+    p.makeKeyAndOrderFront(nil)
+    p.invalidateShadow()
   }
   private static func refresh(_ lists: [NSView]) {
     guard !choices.isEmpty || !decorated.isEmpty || !tintedFolders.isEmpty else { return }
