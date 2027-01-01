@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks what every tweak says about itself. Run by make check."""
-import collections, json, re, sys
+import collections, json, pathlib, re, sys
 import xml.etree.ElementTree as xml
 
 patches = json.load(open("build/patches.json"))["patches"]
@@ -24,6 +24,25 @@ for patch in patches:
     if not sections or sections[-1] != patch["section"]: sections.append(patch["section"])
 for section, count in collections.Counter(sections).items():
     if count > 1: problems.append(f"{section} is listed {count} times; give its tweaks orders that keep them together")
+
+# Apple's Command Line Tools don't ship Xcode's platform Swift macro plugins (SwiftUIMacros,
+# FoundationModelsMacros, etc.), so using these breaks ./install.sh without full Xcode.
+xcode_macros = [
+    (re.compile(r"@State\b"), "@State needs Xcode's SwiftUIMacros; use `private typealias Stored = State` and `@Stored`"),
+    (re.compile(r"@(Entry|Previewable)\b"), "SwiftUI macros need Xcode's SwiftUIMacros; avoid them so Command Line Tools can build"),
+    (re.compile(r"@(Generable|Guide)\b"), "@Generable/@Guide need Xcode's FoundationModelsMacros; conform to Generable directly"),
+    (re.compile(r"@Model\b"), "@Model needs Xcode's SwiftDataMacros; avoid it so Command Line Tools can build"),
+    (re.compile(r"#(Preview|Predicate)\b"), "#Preview/#Predicate need Xcode-only macro plugins; avoid them so Command Line Tools can build"),
+]
+strip_re = re.compile(r"//[^\n]*|/\*[\s\S]*?\*/|\"\"\"[\s\S]*?\"\"\"|\"(?:\\.|[^\"\\])*\"")
+for root in ("src", "tests"):
+    for path in sorted(pathlib.Path(root).rglob("*.swift")):
+        stripped = strip_re.sub(lambda m: "\n" * m.group(0).count("\n"), path.read_text())
+        for pattern, hint in xcode_macros:
+            for match in pattern.finditer(stripped):
+                line = stripped.count("\n", 0, match.start()) + 1
+                problems.append(f"{path}:{line}: {hint}")
+
 for problem in problems: print("✗", problem)
 if not problems: print(f"✓ {len(patches)} tweaks describe themselves properly")
 sys.exit(bool(problems))

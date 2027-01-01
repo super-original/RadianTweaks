@@ -2,6 +2,9 @@ import AppKit
 import CoreImage
 import SwiftUI
 
+/// The type behind @State, which is a macro that only comes with Xcode. Apple's Command Line Tools are enough this way.
+private typealias Stored = State
+
 private let prefs = RTDefaults()!
 private enum Art {
   private static let pages: [Data] = {
@@ -142,9 +145,9 @@ private enum Art {
 
 private struct Spectrum: View {
   @Binding var tint: Color
-  @State private var hue: Double
-  @State private var saturation: Double
-  @State private var brightness: Double
+  @Stored private var hue: Double
+  @Stored private var saturation: Double
+  @Stored private var brightness: Double
   init(tint: Binding<Color>) {
     _tint = tint
     let c = NSColor(tint.wrappedValue).usingColorSpace(.sRGB) ?? .systemBlue
@@ -520,16 +523,16 @@ private struct PickerPanel: View {
   let expanded: Bool
   let folder: Bool
   let save: ([String]?) -> Void
-  @State var name: String
-  @State var tint: Color
-  @State private var query = ""
-  @State private var category = 0
-  @State private var editing = false
-  @State private var revision = 0
+  @Stored var name: String
+  @Stored var tint: Color
+  @Stored private var query = ""
+  @Stored private var category = 0
+  @Stored private var editing = false
+  @Stored private var revision = 0
   @FocusState private var focused: Bool
   @FocusState private var focusedIcon: String?
-  @State private var favorites = prefs.stringArray(forKey: "dooFavorites") ?? []
-  @State private var recent = prefs.stringArray(forKey: "dooRecent") ?? []
+  @Stored private var favorites = prefs.stringArray(forKey: "dooFavorites") ?? []
+  @Stored private var recent = prefs.stringArray(forKey: "dooRecent") ?? []
   @Environment(\.colorScheme) private var scheme
   var displayHex: String { Art.legible(hex, dark: scheme == .dark) }
   var ink: Color { Color(nsColor: Art.color(displayHex)) }
@@ -598,7 +601,7 @@ private struct PickerPanel: View {
     let key: String
     let selected: Bool
     let ink: Color
-    @State private var hovered = false
+    @Stored private var hovered = false
     var body: some View {
       Image(nsImage: Art.image(key)).resizable().renderingMode(.template)
         .frame(width: 27, height: 27).foregroundStyle(selected ? ink : Color.primary)

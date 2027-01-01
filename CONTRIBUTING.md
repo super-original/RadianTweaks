@@ -34,6 +34,7 @@ The design follows [DiaTweaks](https://github.com/JaceThings/DiaTweaks). It has 
 - For anything else, add hooks with `RTHook` in `.install`, change open windows in `.apply`, and list the classes it needs in `.classes`. If it needs something that isn't a class, check for that in `.available`. Give it a `.verify` that looks at Radian's views, not at your own hooks.
 - To change a value Radian passes to its SwiftUI views, use `RTChangeEnvironment`. `Updates.m` does. To replace a macOS function Radian calls, use `RTReplaceFunction`.
 - To run a script in web pages, use `RTInstallPageScript`. `Passkeys` and `Passwords` do. Pages can send it anything, so check what arrives, and ask `findOrigin:` or `findURL:` which site it's from. Never send `Runtime.enable`: sites can tell, and some captchas turn people away for it.
+- Everything must build with Apple's Command Line Tools alone (no full Xcode). Avoid Xcode-only Swift macros like `@State` (use `private typealias Stored = State` and `@Stored`), `@Generable`, and `@Guide`. CI builds with `DEVELOPER_DIR=/Library/Developer/CommandLineTools` to enforce this.
 - Radian's class names go in `StdPatch/Radian.h`.
 
 ## Pull requests
