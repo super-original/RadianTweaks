@@ -300,9 +300,13 @@ private struct LinkValue { var page: [String]; var detail: String? = nil }
         var cards: [Card] {
             var cards: [Card] = [], isOpen = false  // whether the last card takes more tweaks
             for patch in patches {
-                let row = Page.setting(patch), hasOptions = patches.contains { RTPatchPartOf($0) == row.id }
+                let row = Page.setting(patch), hasOptions = row.id == "browserTheme" || patches.contains { RTPatchPartOf($0) == row.id }
                 if RTPatchPartOf(patch) != nil || isOpen && !hasOptions, !cards.isEmpty { cards[cards.count - 1].rows.append(row) }
                 else { cards.append(Card(id: row.id, rows: [row])); isOpen = !hasOptions }
+                if row.id == "browserTheme" {
+                    cards[cards.count - 1].rows.append(Row(id: "themeEditor", title: "Colors & Appearance", isEnabled: Page.running && !RTPatchUnavailable(patch),
+                        control: .button("Customize…", action: RTBrowserTheme.customize)))
+                }
             }
             return cards
         }

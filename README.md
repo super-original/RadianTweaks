@@ -22,6 +22,12 @@ macOS can stop you at two points:
 
 To remove everything, choose **Remove RadianTweaks** at the bottom of the Tweaks page.
 
+## Browser Theme
+
+Turn on **Browser Theme** in **Tweaks → Sidebar**, then right-click an empty area of the sidebar and choose **Customize…**. Stars follows macOS. Sun and moon keep browser windows light or dark. Pick a preset or drag a dot around the grid to change its hue. Move inward for darker, more neutral colors or outward for lighter colors.
+
+Use **+** and **−** to blend up to five colors. Each dot places its color in the corresponding part of the window. Move the slider to adjust the tint. Taller waves mean a stronger tint. Turn the grain dial clockwise to add texture or counterclockwise to reduce it, or hover over it to see the percentage. Changes are saved separately for each space and follow that space across windows.
+
 ## Liquid Swipe Navigation
 
 Turn on **Liquid Swipe Navigation** in **Tweaks → Tabs & Gestures**. Swipe back or forward and the arrow stretches out from the edge of the page. Release when it comes free to navigate, or slide back to cancel. Radian controls the threshold and trackpad feedback. With Reduce Motion on, Radian keeps its usual indicator.

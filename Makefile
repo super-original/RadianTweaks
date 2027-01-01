@@ -62,7 +62,7 @@ $(BUN):
 	scripts/get-bun
 
 # Everything that runs without Radian.
-check: check-ask-page check-patches check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian
+check: check-browser-theme check-ask-page check-patches check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian
 
 check-ask-page: build/find-bar-test build/page-answer-test
 	@build/find-bar-test
@@ -79,6 +79,13 @@ build/find-bar-test: tests/find-bar.swift tests/find-page.m src/dylib/StdPatch/T
 
 check-patches: build/patches.json
 	@scripts/check-patches
+
+check-browser-theme: build/browser-theme
+	@$<
+
+build/browser-theme: tests/browser-theme.swift tests/theme-startup.swift $(wildcard src/dylib/Patches/BrowserTheme/*.swift)
+	@mkdir -p build
+	swiftc -target $(TARGET) -parse-as-library -o $@ $^
 
 check-liquid-swipe: build/liquid-swipe
 	@$<
@@ -124,4 +131,4 @@ patch:
 clean:
 	rm -rf build cli/target
 
-.PHONY: all test patch check check-ask-page check-patches check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian clean
+.PHONY: all test patch check check-browser-theme check-ask-page check-patches check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian clean
