@@ -12,6 +12,7 @@
 - (void)findURL:(void (^)(NSString *url))done;
 /// The browser's committed URL for this page, without requiring current focus.
 - (void)findCommittedURL:(void (^)(NSString *url))done;
+- (void)run:(NSString *)script then:(void (^)(id value))done;
 /// Fires a CustomEvent in the page (or calls the isolated reply callback for isolated scripts).
 - (void)send:(NSString *)event detail:(NSDictionary *)detail;
 @end
@@ -29,3 +30,10 @@ RTPageScript *RTInstallIsolatedPageScript(NSString *function, void (^received)(R
 
 /// Pages that are already open keep the script when it's turned off, so received still has to answer them.
 void RTSetPageScriptOn(RTPageScript *script, BOOL on);
+
+/// Observe top-level navigations independently of the persistent page script.
+/// Pass nil when no navigation is pending.
+BOOL RTWatchNavigation(void (^watch)(RTWebPage *page, NSString *url));
+
+/// Check an already committed main frame when the browser missed its navigation event.
+void RTCheckNavigation(NSView *container, NSString *expectedURL);

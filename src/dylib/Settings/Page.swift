@@ -8,6 +8,7 @@ import Observation
 
 struct Row {
     enum Control {
+        case provider
         case toggle(isOn: Bool, set: (Bool) -> Void)
         case button(String, action: () -> Void)
         case callToAction(orButton: String, action: () -> Void)
@@ -24,6 +25,8 @@ struct Card { var id: String, header: String? = nil, rows: [Row], footer: String
 
 // Laid out like the values of SettingsControl's cases. Closures have to be stored inside a
 // struct, because Swift changes their shape when it handles them generically.
+private struct Choice { let id: String; let title: String; let startsGroup: Bool }
+private struct ChoiceValue<T> { let options: [T]; let selected: String; let select: (String) -> Void }
 private struct ToggleValue { var isOn: Bool; var set: (Bool) -> Void }
 private struct ButtonValue { var title: String; var destructive = false; var action: () -> Void }
 private struct CallToActionValue { var destructive: Bool; var action: () -> Void }
@@ -221,6 +224,7 @@ private struct LinkValue { var page: [String]; var detail: String? = nil }
         setIcon(row.icon, of: value)
         if let symbol = row.symbol { setSymbol(symbol, of: value) }
         switch row.control {
+        case .provider: setProvider(control)
         case .toggle(let isOn, let set): control.set(case: "toggle", ToggleValue(isOn: isOn, set: set))
         case .button(let title, let action): control.set(case: "button", ButtonValue(title: title, action: action))
         case .callToAction(let title, let action):
@@ -313,6 +317,9 @@ private struct LinkValue { var page: [String]; var detail: String? = nil }
                 let row = Page.setting(patch), hasOptions = patches.contains { RTPatchPartOf($0) == row.id }
                 if RTPatchPartOf(patch) != nil || isOpen && !hasOptions, !cards.isEmpty { cards[cards.count - 1].rows.append(row) }
                 else { cards.append(Card(id: row.id, rows: [row])); isOpen = !hasOptions }
+                if row.id == "searchRouter" {
+                    cards[cards.count - 1].rows.append(Row(id: "searchProvider", title: "AI Search", isEnabled: Page.running && RTSavedOn(patch) && !RTPatchUnavailable(patch), control: .provider))
+                }
             }
             return cards
         }
@@ -330,6 +337,30 @@ private struct LinkValue { var page: [String]; var detail: String? = nil }
     static func categoryPage(_ destination: [String], like template: Value) -> Value? {
         guard let category = categories.first(where: { $0.path == destination }) else { return nil }
         return page(like: template, path: destination, title: category.name, icon: category.icon, symbol: category.symbol, cards: category.cards)
+    }
+
+    // Use Radian’s own SettingsControl.choice, including its keyboard and accessibility behavior.
+    private static func setProvider(_ control: Value) {
+        let selected = SearchProvider.selected(in: RTDefaults()).rawValue
+        control.set(case: "value", selected)
+        guard let payload = Layout.enumCase("choice", of: control.type)?.type,
+              let array = Layout.element(0, ofTuple: payload)?.type, let item = Layout.element(array),
+              Layout.element(1, ofTuple: payload)?.type == String.self,
+              Layout.element(2, ofTuple: payload)?.type == ((String) -> Void).self else { return }
+        let fields = Layout.fields(ofStruct: item)
+        guard fields.map(\.name) == ["id", "title", "startsGroup"], fields.map(\.offset) == [0, 16, 32],
+              fields[0].type == String.self, fields[1].type == String.self, fields[2].type == Bool.self else { return }
+        func populate<T>(_ type: T.Type) {
+            guard MemoryLayout<T>.size == MemoryLayout<Choice>.size,
+                  payload == ([T], selected: String, select: (String) -> Void).self else { return }
+            let options = SearchProvider.allCases.map { unsafeBitCast(Choice(id: $0.rawValue, title: $0.rawValue, startsGroup: false), to: T.self) }
+            control.set(case: "choice", ChoiceValue(options: options, selected: selected) { value in
+                guard SearchProvider(rawValue: value) != nil else { return }
+                RTDefaults().set(value, forKey: "searchProvider")
+                RTPostStateChanged()
+            })
+        }
+        _openExistential(item, do: populate)
     }
 
     private static var tweaks: [Card] {

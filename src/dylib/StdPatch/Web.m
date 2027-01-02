@@ -37,6 +37,7 @@
 @public
     int number;
     RTCounted *registration;
+    RTWebPage *navigationPage;
     NSString *frameID;
     NSUInteger generation;
     NSMutableDictionary<NSValue *, RTTabScript *> *scripts;
@@ -57,6 +58,7 @@
 static NSMutableDictionary<NSNumber *, RTTab *> *sTabs;
 static NSMutableDictionary<NSNumber *, void (^)(NSDictionary *)> *sWaiting;
 static NSMutableArray<RTPageScript *> *sScripts;
+static void (^sWatch)(RTWebPage *, NSString *);
 static IMP sDidCreate;
 static BOOL sBroken;
 
@@ -147,6 +149,7 @@ static void Ask(RTTab *tab, RTPageScript *script, RTTabScript *state, int retrie
 
 static void LosePage(RTTab *tab) {
     tab->generation++;
+    tab->navigationPage = nil;
     for (RTPageScript *script in sScripts) {
         RTTabScript *state = StateFor(tab, script, NO);
         if (!state) continue;
@@ -181,6 +184,16 @@ static void ShowsNewPage(RTTab *tab, NSString *frameID) {
     }
 }
 
+// Navigation callbacks use the main world and never share an isolated script's state.
+static void NotifyNavigation(RTTab *tab, NSString *url) {
+    if (!sWatch || ![url isKindOfClass:NSString.class] || !url.length) return;
+    RTWebPage *page = [RTWebPage new];
+    page->tab = tab->number;
+    page->generation = tab->generation;
+    tab->navigationPage = page;
+    sWatch(page, url);
+}
+
 static void Event(RTObserver *observer, RTCounted *browser, const RTCEFString *name, const void *json, size_t length) {
     static const RTChar16 kNavigated[] = u"Page.frameNavigated";
     static const size_t kLength = sizeof(kNavigated) / sizeof(*kNavigated) - 1;
@@ -190,6 +203,7 @@ static void Event(RTObserver *observer, RTCounted *browser, const RTCEFString *n
         if (tab && frame && !frame[@"parentId"]) {
             NSString *frameID = [frame[@"id"] isKindOfClass:NSString.class] ? frame[@"id"] : nil;
             ShowsNewPage(tab, frameID);
+            NotifyNavigation(tab, frame[@"url"]);
         }
     }
     RTRelease(browser);
@@ -267,6 +281,11 @@ static void DidCreate(id session, SEL selector) {
 
 - (void)run:(NSString *)scriptText then:(void (^)(id value))done {
     RTTab *current = sTabs[@(tab)];
+    if (current && current->navigationPage == self && current->generation == generation) {
+        Send(tab, @"Runtime.evaluate", @{ @"expression" : scriptText, @"returnByValue" : @YES },
+             done ? ^(NSDictionary *result) { done(result[@"exceptionDetails"] ? nil : result[@"result"][@"value"]); } : nil);
+        return;
+    }
     RTTabScript *tabState = state;
     RTPageScript *pageScript = script;
     if (!current || !tabState || !pageScript || current->generation != generation || tabState->page != self) {
@@ -340,7 +359,7 @@ static void DidCreate(id session, SEL selector) {
 
 BOOL RTHasWebPages(void) { return dlsym(RTLD_DEFAULT, "cef_browser_host_get_browser_by_identifier") && [RTClass("CEFSession") instancesRespondToSelector:@selector(sessionDidCreate)]; }
 
-static RTPageScript *InstallScript(NSString *function, BOOL isolated, void (^received)(RTWebPage *, NSString *), void (^failed)(void)) {
+static void InstallObserver(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         sTabs = [NSMutableDictionary dictionary];
@@ -348,6 +367,35 @@ static RTPageScript *InstallScript(NSString *function, BOOL isolated, void (^rec
         sScripts = [NSMutableArray array];
         sDidCreate = RTHook("CEFSession", @selector(sessionDidCreate), (IMP)DidCreate);
     });
+}
+
+BOOL RTWatchNavigation(void (^watch)(RTWebPage *, NSString *)) {
+    if (watch) {
+        InstallObserver();
+        FindTabs();
+        if (!sDidCreate || sBroken) return NO;
+    }
+    sWatch = [watch copy];
+    return YES;
+}
+
+void RTCheckNavigation(NSView *container, NSString *expectedURL) {
+    if (!sWatch || !container || !expectedURL.length) return;
+    int number = RTBrowserIn(container);
+    if (!number) return;
+    if (!sTabs[@(number)]) FindTabs();
+    RTTab *tab = sTabs[@(number)];
+    if (!tab) return;
+    NSUInteger generation = tab->generation;
+    Send(number, @"Page.getFrameTree", @{}, ^(NSDictionary *result) {
+        if (!sWatch || sTabs[@(number)] != tab || tab->generation != generation) return;
+        NSString *url = result[@"frameTree"][@"frame"][@"url"];
+        if ([expectedURL isEqual:url]) NotifyNavigation(tab, url);
+    });
+}
+
+static RTPageScript *InstallScript(NSString *function, BOOL isolated, void (^received)(RTWebPage *, NSString *), void (^failed)(void)) {
+    InstallObserver();
     RTPageScript *script = [RTPageScript new];
     NSString *event = NSUUID.UUID.UUIDString;
     if (isolated) {
