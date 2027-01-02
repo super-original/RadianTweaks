@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev Mode checks</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 38rem; margin: 8vh auto; padding: 1rem; }
+  .row { display: flex; gap: 24px; margin: 28px 0; }
+  .card { flex: none; width: 180px; height: 96px; border-radius: 16px; background: #3669cd; }
+  .card + .card { background: #ce6243; }
+  .circle { width: 96px; border-radius: 50%; }
+  .cut { border-radius: 0; clip-path: polygon(0 0,100% 0,75% 50%,100% 100%,0 100%); }
+  .tall { height: 115vh; border-radius: 36px 0 36px 0; }
+</style>
+<h1>Dev Mode checks</h1>
+<p>Serve this directory on localhost. Enable Dev Mode in Tweaks. Turn it off for
+<a href="?q=one">search one</a>, then visit <a href="?q=two">search two</a>.
+The toolbar should return. Go back and check that it disappears.</p>
+<p>Each card measures 180 × 96 CSS pixels. Ruler should report a 24 px gap.
+Drag across both cards in Capture with Auto-Snap on for a 384 × 96 box.
+Drag a handle near an edge to align it. Press S to compare Freehand.
+With Auto-Snap disabled in Settings, only nearby edges should attract a drag.</p>
+<div class="row"><div class="card"></div><div class="card"></div></div>
+<p>Capture each shape separately. Check that the four corners of the circle
+and the notch on the right of the flag are transparent in the exported PNG.</p>
+<div class="row"><div class="card circle"></div><div class="card cut"></div></div>
+<p>Repeat at 125% zoom. The full height of the card below should be preserved,
+with transparent corners only at the top left and bottom right.</p>
+<div class="card tall"></div>
+</html>

@@ -310,9 +310,15 @@ private struct LinkValue { var page: [String]; var detail: String? = nil }
         var cards: [Card] {
             var cards: [Card] = [], isOpen = false  // whether the last card takes more tweaks
             for patch in patches {
-                let row = Page.setting(patch), hasOptions = patches.contains { RTPatchPartOf($0) == row.id }
+                let row = Page.setting(patch), hasOptions = row.id == "devMode" || patches.contains { RTPatchPartOf($0) == row.id }
                 if RTPatchPartOf(patch) != nil || isOpen && !hasOptions, !cards.isEmpty { cards[cards.count - 1].rows.append(row) }
                 else { cards.append(Card(id: row.id, rows: [row])); isOpen = !hasOptions }
+                if row.id == "devMode" {
+                    cards[cards.count-1].rows.append(Row(id:"devCaptureAutoSnap", title:"Auto-Snap",
+                        info:"Group elements as you drag in Capture. Turn off to snap only to nearby edges.",
+                        isEnabled:row.isEnabled && RTSavedOn(patch),
+                        control:.toggle(isOn:DevCapturePreferences.automatic) { DevCapturePreferences.automatic = $0 }))
+                }
             }
             return cards
         }

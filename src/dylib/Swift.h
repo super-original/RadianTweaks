@@ -24,3 +24,7 @@ int64_t RTPreviewMemory(NSView *container);
 void RTEndPreviewMemory(void);
 static inline BOOL RTPatchOn(NSString *key) { RTPatch *p = RTPatchNamed(key); return p && p->on; }
 NSData * _Nonnull RTIconData(void);
+
+#import "Patches/DevMode/DevPage.h"
+static inline NSArray<NSView *> *RTDevRows(void) { return RTViews(RTRadianTabRow); }
+static inline NSArray<NSView *> *RTDevToolbars(void) { return RTViews(RTRadianShellToolbar); }
