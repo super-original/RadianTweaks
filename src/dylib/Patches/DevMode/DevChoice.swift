@@ -16,9 +16,9 @@ final class DevChoice: NSView {
     // Keep real buttons for key focus, accessibility presses and actions.
     // Only pointer tracking is shared, so a drag can cross button boundaries.
     private final class Option: NSButton {
-        // Use the system material for the backdrop. Putting the text behind
-        // clear glass mirrors entire glyphs on a 26 pt strip. Instead bend
-        // just the button's monochrome ink along the moving glass contour.
+        // AppKit's clear glass mirrors complete rows of glyphs on short
+        // strips. Keep the native glass over the rail, then refract the
+        // button face (including its symbol) once in the foreground.
         var lens: CGRect = .null
         var curvature: CGFloat = 0
         var amount: CGFloat = 0
@@ -79,17 +79,17 @@ final class DevChoice: NSView {
                     }
                     // Mild center magnification. Dispersion is confined to
                     // the last few points along the rounded leading edges.
-                    let edge = max(0,1-depth/6)
+                    let edge = max(0,1-depth/7.5)
                     let bend = edge*edge*gain/max(1,distance)
                     let sx = nx*(dx<0 ? -bend : bend)
                     let sy = ny*(dy<0 ? -bend : bend)
-                    let u = x-dx*0.035*gain-2.25*sx
-                    let v = y-dy*0.045*gain-2.25*sy
+                    let u = x-dx*0.044*gain-2.55*sx
+                    let v = y-dy*0.045*gain-2.55*sy
                     let red = alpha(u-0.82*sx,v-0.82*sy)
                     let green = alpha(u,v)
                     let blue = alpha(u+0.82*sx,v+0.82*sy)
                     let a = max(red,green,blue)
-                    let tint = 1 - 0.16*amount
+                    let tint = 1 - 0.09*amount
                     dst[0] = UInt8((dark ? red : a-red) * tint)
                     dst[1] = UInt8((dark ? green : a-green) * tint)
                     dst[2] = UInt8((dark ? blue : a-blue) * tint)
@@ -118,7 +118,10 @@ final class DevChoice: NSView {
     private var width = CGFloat.zero, widthSpeed = CGFloat.zero
     private let equalWidths:Bool
     private var grab:CGFloat?
-    private var preview:Int?
+    private var trackingDrag = false
+    private var compression: CGFloat = 0, compressionSpeed: CGFloat = 0
+    private var contact: CGFloat = 0
+    private var lastDrag: (x: CGFloat, time: TimeInterval)?
     private var icons:[NSImage?] = []
     private var buttons: [Option] = []
     var changed: (Int) -> Void
@@ -155,6 +158,7 @@ final class DevChoice: NSView {
             b.isBordered = false
             b.font = .systemFont(ofSize:12,weight:.medium)
             b.tag = i
+            b.contentTintColor = .labelColor
             b.setAccessibilityLabel(name)
             if symbols.indices.contains(i) {
                 b.image = NSImage(systemSymbolName:symbols[i], accessibilityDescription:nil)
@@ -192,7 +196,7 @@ final class DevChoice: NSView {
         }
         if grab == nil, buttons.indices.contains(current), target != buttons[current].frame {
             aim(at:buttons[current].frame, animated:false)
-        }
+        } else { drawIndicator() }
     }
     override func hitTest(_ point:NSPoint) -> NSView? {
         guard !isHidden, frame.contains(point) else { return nil }
@@ -201,11 +205,6 @@ final class DevChoice: NSView {
     }
     private func index(at x:CGFloat) -> Int {
         buttons.firstIndex { x < $0.frame.maxX + 1 } ?? buttons.count-1
-    }
-    private func tint(_ value:Int) {
-        for button in buttons {
-            button.contentTintColor = button.tag == value ? .labelColor : .secondaryLabelColor
-        }
     }
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -221,16 +220,16 @@ final class DevChoice: NSView {
         guard button.isEnabled else { return }
         let point = convert(event.locationInWindow,from:nil)
         grab = point.x-button.frame.midX
-        preview = button.tag
-        tint(button.tag)
+        lastDrag = (point.x, event.timestamp)
+        trackingDrag = false
         glass.effectIsInteractive = DevMotion.enabled
         aim(at:button.frame)
     }
     private func move(_ event:NSEvent) {
         guard let grab else { return }
         let point = convert(event.locationInWindow,from:nil)
-        let candidate = index(at:point.x)
-        if candidate != preview { preview = candidate; tint(candidate) }
+        if !trackingDrag, let lastDrag, abs(point.x-lastDrag.x) < 2 { return }
+        trackingDrag = true
         // Preserve the grab offset. Blend widths when moving between unequal labels.
         let x = point.x-grab
         let right = buttons.firstIndex { $0.frame.midX >= x } ?? buttons.count-1
@@ -240,7 +239,16 @@ final class DevChoice: NSView {
         let frame = CGRect(x:a.minX+(b.minX-a.minX)*t,y:0,
                            width:a.width+(b.width-a.width)*t,height:bounds.height)
         let over = x-frame.midX
-        aim(at:frame.offsetBy(dx:2*over/(abs(over)+10),dy:0))
+        // Compress against the end stop only on impact. Slow drags have
+        // resistance but no kick, and a held pointer cannot retrigger it.
+        let side:CGFloat = over == 0 ? 0 : (over < 0 ? -1 : 1)
+        if side != 0, contact == 0, let lastDrag, DevMotion.enabled {
+            let velocity = (point.x-lastDrag.x)/max(1.0/240,event.timestamp-lastDrag.time)
+            compressionSpeed = min(310,max(0,side*velocity-180)*0.32)
+        }
+        contact = side
+        lastDrag = (point.x,event.timestamp)
+        aim(at:frame.offsetBy(dx:2.5*over/(abs(over)+15),dy:0))
     }
     private func end(_ event:NSEvent) {
         guard grab != nil else { return }
@@ -252,9 +260,10 @@ final class DevChoice: NSView {
     private func finish(at destination:Int? = nil) {
         guard grab != nil else { return }
         grab = nil
-        preview = nil
+        lastDrag = nil
+        trackingDrag = false
+        contact = 0
         let index = destination ?? current
-        tint(index)
         aim(at:buttons[index].frame)
     }
 
@@ -281,20 +290,26 @@ final class DevChoice: NSView {
         speed = 0
         widthSpeed = 0
         liftSpeed = 0
+        compression = 0
+        compressionSpeed = 0
         drawIndicator()
     }
     @objc private func tick(_ clock:CADisplayLink) {
         let now = clock.targetTimestamp
         let dt = min(0.05,max(0,now-lastTick))
         lastTick = now
+        guard DevMotion.enabled else { settle(); return }
         let held = grab != nil
-        let motion = Spring(duration:held ? 0.12 : 0.26,bounce:held ? 0 : 0.06)
+        let motion = Spring(duration:trackingDrag ? 0.105 : 0.39,bounce:trackingDrag ? 0 : 0.04)
         motion.update(value:&center,velocity:&speed,target:target.midX,deltaTime:dt)
         motion.update(value:&width,velocity:&widthSpeed,target:target.width,deltaTime:dt)
+        Spring(duration:0.29,bounce:0.48)
+            .update(value:&compression,velocity:&compressionSpeed,target:0,deltaTime:dt)
         let height:CGFloat = held ? 1 : 0
-        Spring(duration:held ? 0.25 : 0.32,bounce:held ? 0.12 : 0)
+        Spring(duration:held ? 0.30 : 0.38,bounce:held ? 0.08 : 0)
             .update(value:&lift,velocity:&liftSpeed,target:height,deltaTime:dt)
-        if abs(center-target.midX)<0.04 && abs(speed)<0.5 &&
+        if abs(compression)<0.01 && abs(compressionSpeed)<0.1 &&
+           abs(center-target.midX)<0.04 && abs(speed)<0.5 &&
            abs(width-target.width)<0.04 && abs(widthSpeed)<0.5 &&
            abs(lift-height)<0.002 && abs(liftSpeed)<0.08 {
             settle()
@@ -302,32 +317,39 @@ final class DevChoice: NSView {
     }
     private func drawIndicator() {
         let phase = min(1,max(0,lift))
-        let stretch = min(5,abs(speed)*0.011)*phase
+        let squash = min(5,max(-2,compression))*phase
+        let stretch = min(3,abs(speed)*0.003)*phase
+        let rise = min(3,2.25*phase + squash*0.22 - stretch*0.14)
+        let inset = 2*phase + stretch - squash*0.5
         let base = CGRect(x:center-width/2,y:0,width:width,height:bounds.height)
-        // Floating strips have only four points between the button and
-        // their glass mask. Keep a two-point reveal even on a fast flick.
-        let rise = equalWidths ? 4*lift : 2*phase
-        var rect = base.insetBy(dx:-(equalWidths ? 3 : 2)*lift-stretch,dy:-rise+stretch*0.22)
-        if !equalWidths {
-            let limit = bounds.insetBy(dx:-2,dy:-2)
-            let left = max(limit.minX,rect.minX)
-            rect = CGRect(x:left,y:rect.minY,width:max(0,min(limit.maxX,rect.maxX)-left),height:rect.height)
-        }
+        var rect = base.insetBy(dx:-inset,dy:-rise)
+        // Preserve the outer edge during compression. Keep a small reveal
+        // inside the parent material, also on the two narrower palette rows.
+        rect.origin.x += contact*squash*0.5
+        let limit = bounds.insetBy(dx:-2.5,dy:-3)
+        if rect.minX < limit.minX { rect.origin.x = limit.minX }
+        if rect.maxX > limit.maxX { rect.origin.x = limit.maxX - rect.width }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        glass.cornerRadius = radius + (equalWidths ? 8 : 4)*lift
+        glass.cornerRadius = radius + rise
         glass.frame = rect
         resting.frame = rect
         resting.layer?.cornerRadius = glass.cornerRadius
-        resting.alphaValue = 1-0.73*phase
-        glass.alphaValue = phase
+        resting.alphaValue = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? 1 : 1-0.65*phase
+        glass.alphaValue = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? 0 : phase
+        let inactive: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.8 : 0.61
         for button in buttons {
-            // Skip the empty padding when a lifted lens barely overlaps its neighbors.
-            let affected = phase > 0 && button.frame.insetBy(dx:3,dy:0).intersects(rect)
-            if affected || button.amount > 0 {
-                button.lens = rect.offsetBy(dx:-button.frame.minX,dy:0)
+            // Follow the visible lens, independently of the release target.
+            // A half-covered label is already halfway to full contrast.
+            let area = button.frame.intersection(rect).width
+            let t = min(1,max(0,area/max(1,button.frame.width)))
+            button.alphaValue = inactive + (1-inactive)*t
+            let amount = area > 2 ? phase : 0
+            let lens = rect.offsetBy(dx:-button.frame.minX,dy:0)
+            if amount != button.amount || (amount > 0 && lens != button.lens) {
+                button.lens = lens
                 button.curvature = glass.cornerRadius
-                button.amount = affected ? phase : 0
+                button.amount = amount
                 button.needsDisplay = true
             }
         }
@@ -352,7 +374,6 @@ final class DevChoice: NSView {
     // Opening Photo may run a modal picker and then leave the value unchanged.
     func restoreSelection() {
         guard grab == nil else { return }
-        tint(current)
         aim(at:buttons[current].frame)
     }
     func select(_ index:Int) {
@@ -360,7 +381,6 @@ final class DevChoice: NSView {
         finish()
         let animate = current >= 0 && window != nil && DevMotion.enabled && !isHidden
         current = index
-        tint(index)
         for b in buttons {
             b.setAccessibilityValue(b.tag == index)
         }

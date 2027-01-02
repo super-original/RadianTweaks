@@ -113,6 +113,41 @@ struct DevTone: Equatable {
     }
 }
 
+/// Keep one hit target and one center while the material changes. The
+/// glass samples the rail itself, never an opaque copy of the resting knob.
+private struct DevSliderThumb: View {
+    let color: Color
+    let active: Bool
+    let hue: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    var body: some View {
+        let lifted = active && !reduced
+        let clear = active && !opaque
+        let shape = RoundedRectangle(cornerRadius:(hue ? 8 : 6) + (lifted ? 2 : 0),style:.continuous)
+        ZStack {
+            shape.fill(color)
+                .overlay(shape.strokeBorder(.white,lineWidth:hue ? 2.5 : 0))
+                .overlay(shape.strokeBorder(.black.opacity(0.12),lineWidth:0.5))
+                .opacity(clear ? 0 : 1)
+            Color.clear.glassEffect(.clear.interactive(),in:shape)
+                .opacity(clear ? 1 : 0)
+            if hue {
+                Capsule().fill(.white)
+                    .frame(width:2,height:12)
+                    .shadow(color:.black.opacity(0.38),radius:1)
+                    .opacity(clear ? 1 : 0)
+            }
+        }
+        .frame(width:(hue ? 26 : 16) + (lifted ? 6 : 0),
+               height:(hue ? 21 : 13) + (lifted ? 5 : 0))
+        .shadow(color:.black.opacity(0.2),radius:lifted ? 3 : 1.5,y:1)
+        .animation(reduced ? nil : .spring(duration:active ? 0.24 : 0.34,bounce:0.10),value:active)
+        .frame(width:hue ? 26 : 16,height:hue ? 21 : 13)
+        .allowsHitTesting(false)
+    }
+}
+
 private struct DevHueRail: View {
     @Binding var tone: DevTone
     @FocusState private var focused: Bool
@@ -127,7 +162,6 @@ private struct DevHueRail: View {
             let span = max(1,geometry.size.width - 26)
             let hue = tone.hue
             let lifted = dragging && !reduced
-            let knob = RoundedRectangle(cornerRadius:8,style:.continuous)
             ZStack(alignment:.leading) {
                 Capsule().fill(LinearGradient(colors:(0...24).map {
                     Color(hue:Double($0)/24,saturation:0.68,brightness:0.98)
@@ -136,13 +170,7 @@ private struct DevHueRail: View {
                 .overlay(Capsule().strokeBorder(.black.opacity(0.08),lineWidth:0.5))
                 .padding(.horizontal,3)
                 .animation(reduced ? nil : .easeOut(duration:0.14),value:dragging)
-                knob.fill(tone.color)
-                    .frame(width:26,height:21)
-                    .overlay(knob.strokeBorder(.white,lineWidth:2.5))
-                    .overlay(knob.strokeBorder(.black.opacity(0.10),lineWidth:0.5))
-                    .shadow(color:.black.opacity(0.24),radius:lifted ? 3 : 1.5,y:1)
-                    .scaleEffect(lifted ? 1.13 : 1)
-                    .animation(reduced ? nil : .easeOut(duration:0.14),value:dragging)
+                DevSliderThumb(color:tone.color,active:dragging,hue:true)
                     .offset(x:hue*span)
                     .animation(dragging || reduced ? nil : .easeOut(duration:0.14),value:hue)
             }
@@ -308,17 +336,11 @@ private struct DevAdjustment: View {
             let span = max(1,g.size.width-16)
             let length = range.upperBound-range.lowerBound
             let x = span*((value-range.lowerBound)/length)
-            let handle = RoundedRectangle(cornerRadius:6)
             ZStack(alignment:.leading) {
                 Capsule().fill(Color(nsColor:.labelColor).opacity(0.16))
                     .frame(height:4)
                 Capsule().fill(Color.accentColor).frame(width:x+8,height:4)
-                handle.fill(.white)
-                    .overlay(handle.strokeBorder(.black.opacity(0.12),lineWidth:0.5))
-                    .frame(width:16,height:13)
-                    .shadow(color:.black.opacity(0.2),radius:1.5,y:1)
-                    .scaleEffect(grab != nil && !reduced ? 1.08 : 1)
-                    .animation(reduced ? nil : .easeOut(duration:0.1),value:grab != nil)
+                DevSliderThumb(color:.white,active:grab != nil,hue:false)
                     .offset(x:x)
             }
             .frame(height:20).contentShape(Rectangle())
@@ -359,7 +381,7 @@ struct DevBackdropControls: View {
                 guard let photo = DevBackdrop.chooseImage() else { return }
                 style.photo = photo
             }
-            style.kind = value
+            withAnimation(DevMotion.enabled ? .easeInOut(duration:0.22) : nil) { style.kind = value }
         })
     }
     var body:some View {
