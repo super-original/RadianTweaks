@@ -260,6 +260,7 @@ static BOOL IsReduced(void) { return NSWorkspace.sharedWorkspace.accessibilityDi
     self.appearance = over.appearance;
     BOOL replaces = last.superview == area && last.takesClicks;
     if (replaces) [last removeFromSuperview];
+    else [last close];
     self.frame = [self flip:frame in:area];
     [area addSubview:self positioned:NSWindowAbove relativeTo:over];
     if (replaces) return YES;
