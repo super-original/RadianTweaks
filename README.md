@@ -63,6 +63,18 @@ It needs two things turned on, and tells you if one is missing:
 
 Suggesting passkeys while you type in a field, and passkeys in a frame inside another site, don't work. If you have an extension that does the same thing, turn it off.
 
+## Passwords
+
+Apple only shares passwords with browsers it has approved, and Radian isn't one yet. With **Passwords** on, RadianTweaks asks through one that is: whichever of Chrome, Edge, Brave, Vivaldi, Helium, Chromium (ungoogled), Firefox, Zen, LibreWolf and Waterfox you have installed. It runs a copy of it without a window, with a profile of its own, so your own browser and its data aren't touched. The copy takes no space until that browser updates.
+
+Click a login or verification code field and choose **iCloud Passwords** to start the background browser. Enter the 6-digit code macOS shows you. By default, the browser stays open until you quit Radian or turn **Passwords** off. It uses about 200 to 300 MB of memory.
+
+Turn on **Disconnect After 1 Minute of Inactivity** to free that memory between logins. The browser quits a minute after you last use Passwords. The next time you choose **iCloud Passwords**, it starts again and macOS asks for a new code.
+
+Turn on **Enter Verification Code Automatically** to let Radian read the 6-digit code from Apple's verification window and submit it on your behalf. It is off by default, asks for your explicit confirmation when turned on, and requires granting Radian Accessibility permission in **System Settings > Privacy & Security > Accessibility**. Pairing it with **Disconnect After 1 Minute of Inactivity** avoids keeping a background browser running between logins without having to retype codes. If Accessibility permission is missing or reading the code fails, Radian falls back to the manual code prompt.
+
+The menu isn't part of the page, so sites never see what's in it, and programs that use the `radian` command can't fill a password. They can read one you've filled in, like anything else on a page. Logins in private windows are never saved.
+
 ## Screen Time
 
 With **Screen Time** on, the sites you visit count in **System Settings > Screen Time**, like Safari's do. A site you set a limit for there is covered when its time is up, and its sound stops. A site you block there is covered right away.
@@ -135,6 +147,6 @@ The add-on runs inside your browser with everything Radian is allowed to do, lik
 
 ## License
 
-[MIT](LICENSE). The `radian` command is a changed copy of Ardia's, under the [Apache License 2.0](radian-cli/LICENSE). [Its readme](radian-cli/README.md) lists the changes and the other software in it.
+[MIT](LICENSE). The `radian` command is a changed copy of Ardia's, under the [Apache License 2.0](radian-cli/LICENSE). [Its readme](radian-cli/README.md) lists the changes and the other software in it. How **Passwords** pairs with Apple's helper comes from [iCloud Passwords for Firefox](https://github.com/au2001/icloud-passwords-firefox), also under the [Apache License 2.0](src/passwords/extension/LICENSE).
 
 The [Dooicons](https://dooicons.vercel.app/) Stroke icons are included under the [MIT license](src/dylib/Patches/IconPicker/LICENSE.txt).

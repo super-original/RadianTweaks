@@ -2,7 +2,7 @@
 TARGET := arm64-apple-macos27.0
 CFLAGS := -target $(TARGET) -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -Isrc/dylib -Ibuild
 SWIFTFLAGS := -target $(TARGET) -swift-version 5 -O -wmo -parse-as-library -module-name RadianTweaks
-FRAMEWORKS := -framework AppKit -framework QuartzCore -framework Security -framework ScreenTime -framework WebKit
+FRAMEWORKS := -framework AppKit -framework ApplicationServices -framework QuartzCore -framework Security -framework ScreenTime -framework WebKit
 # Where releases come from: the GitHub repo this was cloned from.
 REPO := $(shell git remote get-url origin 2>/dev/null | sed -nE 's,.*github\.com[:/]([^/]+/[^/]+)$$,\1,p' | sed 's/\.git$$//')
 HEADERS := $(shell find src -name '*.h')
@@ -12,12 +12,15 @@ SWIFT := $(shell find src/dylib -name '*.swift')
 DYLIB := $(shell find src/dylib -name '*.m' ! -name Inspect.m ! -name Background.m ! -name Preferences.m)
 OBJS := $(DYLIB:src/dylib/%.m=build/obj/%.o) build/swift.o
 # Scripts for web pages go into the binaries as they are.
-PAGE := src/dylib/Patches/Passkeys/page.js
+PASSKEYS_PAGE := src/dylib/Patches/Passkeys/page.js
+PASSWORDS_PAGE := src/dylib/Patches/Passwords/page.js
+PAGES := $(PASSKEYS_PAGE) $(PASSWORDS_PAGE)
 FACES := $(wildcard src/dylib/Settings/Contributors/*.jpg)
 ICONS := src/dylib/Patches/IconPicker
 ICON_DATA := build/icons.bin $(ICONS)/LICENSE.txt
 embed = -Xlinker -sectcreate -Xlinker __TEXT -Xlinker $1 -Xlinker $2
-LINK := swiftc -target $(TARGET) -emit-library $(FRAMEWORKS) -Xlinker -install_name -Xlinker @rpath/RadianTweaks.dylib $(call embed,__passkeys_js,$(PAGE)) $(foreach face,$(FACES),$(call embed,__by_$(basename $(notdir $(face))),$(face))) \
+LINK := swiftc -target $(TARGET) -emit-library $(FRAMEWORKS) -Xlinker -install_name -Xlinker @rpath/RadianTweaks.dylib \
+	$(call embed,__passkeys_js,$(PASSKEYS_PAGE)) $(call embed,__passwords_js,$(PASSWORDS_PAGE)) $(call embed,__apple_pw,build/apple-passwords) $(foreach face,$(FACES),$(call embed,__by_$(basename $(notdir $(face))),$(face))) \
 	$(call embed,__doo_icons,build/icons.bin) $(call embed,__doo_license,$(ICONS)/LICENSE.txt)
 
 all: build/radian build/radianpatch build/safari-passkey build/RadianTweaks.dylib build/patches.json
@@ -26,7 +29,7 @@ build/icons.bin: scripts/pack-icons.swift $(ICONS)/stroke.json $(ICONS)/groups.j
 	@mkdir -p build
 	swift $< $(ICONS) $@
 
-build/RadianTweaks.dylib: $(OBJS) $(PAGE) $(FACES) $(ICON_DATA)
+build/RadianTweaks.dylib: $(OBJS) $(PAGES) $(FACES) $(ICON_DATA) build/apple-passwords
 	$(LINK) -o $@ $(OBJS)
 
 # Also writes the header the Objective-C files use to reach the Swift ones.
@@ -53,6 +56,16 @@ build/safari-passkey: $(wildcard src/passkey/*) Makefile
 	swiftc -target $(TARGET) -swift-version 5 -O $(call embed,__safari_js,src/passkey/safari.js) -o $@ src/passkey/main.swift
 	codesign --force --sign - --identifier com.radiantweaks.safari-passkey --options runtime --entitlements src/passkey/entitlements.plist $@
 
+# Runs a browser that Apple has approved in the background, and passes messages between Radian and Apple's helper.
+build/apple-passwords: $(wildcard src/passwords/* src/passwords/extension/*) Makefile
+	@mkdir -p build
+	swiftc -target $(TARGET) -swift-version 5 -O \
+		$(call embed,__manifest_json,src/passwords/extension/manifest.json) $(call embed,__firefox_json,src/passwords/extension/firefox.json) \
+		$(call embed,__background_js,src/passwords/extension/background.js) \
+		$(call embed,__apple_js,src/passwords/extension/apple.js) \
+		-o $@ $(wildcard src/passwords/*.swift)
+	codesign --force --sign - --identifier com.radiantweaks.apple-passwords --options runtime $@
+
 # The radian command, with the version of RadianTweaks.
 BUN := build/bun/bun-1.4.5
 build/radian: $(shell find radian-cli -type f ! -name '*.md') | $(BUN)
@@ -62,7 +75,7 @@ $(BUN):
 	scripts/get-bun
 
 # Everything that runs without Radian.
-check: check-ask-page check-patches check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian
+check: check-ask-page check-patches check-passwords check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian
 
 check-ask-page: build/find-bar-test build/page-answer-test
 	@build/find-bar-test
@@ -79,6 +92,9 @@ build/find-bar-test: tests/find-bar.swift tests/find-page.m src/dylib/StdPatch/T
 
 check-patches: build/patches.json
 	@scripts/check-patches
+
+check-passwords: build/apple-passwords $(BUN)
+	@tests/passwords-check.sh
 
 check-liquid-swipe: build/liquid-swipe
 	@$<
@@ -111,10 +127,11 @@ test: all build/Inspect.dylib
 	./test.sh
 	tests/command-line.sh
 	tests/passkeys.sh
+	tests/passwords.sh
 	tests/update.sh
 
 # The add-on with those three, for tests.
-build/Inspect.dylib: $(OBJS) build/obj/DevTools/Inspect.o build/obj/DevTools/Background.o build/obj/DevTools/Preferences.o $(PAGE) $(FACES) $(ICON_DATA)
+build/Inspect.dylib: $(OBJS) build/obj/DevTools/Inspect.o build/obj/DevTools/Background.o build/obj/DevTools/Preferences.o $(PAGES) $(FACES) $(ICON_DATA) build/apple-passwords
 	$(LINK) -o $@ $(filter %.o,$^)
 
 # make patch NAME=HideFooButton
@@ -124,4 +141,4 @@ patch:
 clean:
 	rm -rf build cli/target
 
-.PHONY: all test patch check check-ask-page check-patches check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian clean
+.PHONY: all test patch check check-ask-page check-patches check-passwords check-liquid-swipe check-search-shortcuts check-cli check-safe-mode check-install check-setup check-releases check-check-radian check-update-radian clean

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "name": "Radian Passwords Bridge",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": { "id": "password-manager-firefox-extension@apple.com" }
+  },
+  "background": { "page": "background.html" },
+  "permissions": ["nativeMessaging", "alarms"]
+}

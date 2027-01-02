@@ -48,6 +48,8 @@
 // Find bar and its engine session.
 #define RTRadianFindBar "ShellFindBarView"
 #define RTRadianFindBridge "CEFBridgeSession"
+// Its iCloud Passwords row, under login fields.
+#define RTRadianPasswordRow "ShellPasswordSuggestionView"
 
 // Dev Mode browser views.
 #define RTRadianPageHost "BrowserViewContainer"

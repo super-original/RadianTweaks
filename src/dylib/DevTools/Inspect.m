@@ -8,6 +8,7 @@
 #import "DevTools/DevTools.h"
 #import "SafeMode/SafeMode.h"
 #import "StdPatch/CEF.h"
+#import <notify.h>
 
 static NSMutableString *problems;  // Radian swallows output, so these go in the file
 
@@ -187,6 +188,17 @@ static void Wheel(NSString *text) {
 static void RunScript(NSString *script) {
     NSData *json = [NSJSONSerialization dataWithJSONObject:@{ @"id" : @(1 << 29), @"method" : @"Runtime.evaluate", @"params" : @{ @"expression" : script, @"userGesture" : @YES } } options:0 error:nil];
     [RTBrowsers() enumerateIndexesUsingBlock:^(NSUInteger number, BOOL *stop) { RTBrowserSend((int)number, json); }];
+}
+
+/// Return on a keyboard, for tests that can only ask from outside: notifyutil -p com.radiantweaks.test.return
+__attribute__((constructor)) static void ListenForReturn(void) {
+    static int token;
+    notify_register_dispatch("com.radiantweaks.test.return", &token, dispatch_get_main_queue(), ^(int _) {
+        NSWindow *window = BrowserWindow();
+        for (NSNumber *type in @[ @(NSEventTypeKeyDown), @(NSEventTypeKeyUp) ])
+            [NSApp postEvent:[NSEvent keyEventWithType:type.unsignedIntegerValue location:NSZeroPoint modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+                windowNumber:window.windowNumber context:nil characters:@"\r" charactersIgnoringModifiers:@"\r" isARepeat:NO keyCode:36] atStart:NO];
+    });
 }
 
 static void Click(NSString *place) { ClickAt(BrowserWindow(), PlaceNamed(place)); }

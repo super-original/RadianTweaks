@@ -10,9 +10,12 @@ permissions:
 
 jobs:
   check:
-    # GitHub's macOS 27 machines are called xcode-27.
+    # GitHub's macOS 27 machines are called xcode-27. Build with Command Line Tools
+    # alone so PRs cannot rely on Xcode-only Swift macro plugins.
     runs-on: xcode-27
     timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Library/Developer/CommandLineTools
     steps:
       - uses: actions/checkout@v7
       - run: make -j4 all

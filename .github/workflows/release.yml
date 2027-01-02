@@ -12,6 +12,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 15
     env:
+      DEVELOPER_DIR: /Library/Developer/CommandLineTools
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
