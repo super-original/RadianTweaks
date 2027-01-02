@@ -1486,6 +1486,12 @@ static void Install(RTPatch *patch) {
     [nc addObserverForName:NSApplicationDidResignActiveNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
         DismissPanel(YES);
     }];
+    NSNotificationCenter *wnc = NSWorkspace.sharedWorkspace.notificationCenter;
+    for (NSNotificationName name in @[ NSWorkspaceWillSleepNotification, NSWorkspaceScreensDidSleepNotification ]) {
+        [wnc addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            DismissPanel(YES);
+        }];
+    }
     for (NSNotificationName name in @[
         NSWindowDidResignKeyNotification,
         NSWindowWillCloseNotification,
