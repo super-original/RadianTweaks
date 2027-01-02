@@ -97,7 +97,7 @@ static BOOL purge(void) {
             if ([target.stringByStandardizingPath isEqual:inHome([@"bin/" stringByAppendingString:command])] && !removeItem(link)) return NO;
         }
     }
-    for (NSString *name in @[ @"bin", @"cli", @"RadianTweaks.dylib", @"patches.json", @"pristine", @"staged", @"release.plist", @"source-dir", @"safe-mode.plist", @"radianpatch.log", @".lock" ])
+    for (NSString *name in @[ @"bin", @"cli", @"passwords", @"RadianTweaks.dylib", @"patches.json", @"pristine", @"staged", @"release.plist", @"source-dir", @"safe-mode.plist", @"radianpatch.log", @".lock" ])
         if (!removeItem(inHome(name))) return NO;
     [NSUserDefaults.standardUserDefaults removePersistentDomainForName:env("RADIANTWEAKS_DOMAIN") ?: @"com.radiantweaks"];
     if (rmdir(gHome.fileSystemRepresentation) != 0) printf("Kept %s, because it has other files in it.\n", gHome.UTF8String);

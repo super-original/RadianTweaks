@@ -31,6 +31,7 @@ struct RTPatch {
     const char *const *classes;             // what it needs from Radian. Without them it's off and unavailable.
     const char *hides;                      // a view class to make invisible and unclickable. Its space stays.
     BOOL (*available)(void);                // the same, for anything that isn't a class
+    void (*confirm)(RTPatch *patch, void (^allow)(BOOL));  // asked before turning on in Settings
     void (*install)(RTPatch *patch);        // adds hooks, once, the first time the tweak is on
     void (*apply)(RTPatch *patch);          // makes open windows match patch->on
     NSString *(*verify)(RTPatch *patch);    // nil if Radian's views match patch->on, else what's wrong

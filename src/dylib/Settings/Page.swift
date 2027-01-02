@@ -273,7 +273,17 @@ private struct LinkValue { var page: [String]; var detail: String? = nil }
     private static func setting(_ patch: OpaquePointer) -> Row {
         Row(id: RTPatchKey(patch), title: RTPatchTitle(patch), info: RTPatchDetail(patch),
             isEnabled: running && RTSwitchWorks(patch), icon: Icons.icon(of: patch),
-            control: RTPatchUnavailable(patch) ? .value("Needs an update") : .toggle(isOn: RTSavedOn(patch)) { RTSavePatch(patch, $0) })
+            control: RTPatchUnavailable(patch) ? .value("Needs an update") : .toggle(isOn: RTSavedOn(patch)) { on in
+                if on && RTPatchNeedsConfirm(patch) {
+                    update()
+                    RTConfirmPatch(patch) { allowed in
+                        if allowed { RTSavePatch(patch, true) }
+                        RTPostStateChanged()
+                    }
+                } else {
+                    RTSavePatch(patch, on)
+                }
+            })
     }
 
     // MARK: Categories

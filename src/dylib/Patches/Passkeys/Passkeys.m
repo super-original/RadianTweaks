@@ -7,6 +7,7 @@
 // and the page gets Safari's answer.
 
 static RTPatch *sPatch;
+static RTPageScript *sScript;
 static NSString *sRequest;  // one at a time
 static RTWebPage *sPage;    // that asked
 static NSTask *sSafari;     // closing its input cancels it
@@ -103,7 +104,7 @@ static void Install(RTPatch *patch) {
     unsigned long size = 0;
     dladdr(&sPatch, &here);
     const uint8_t *script = getsectiondata(here.dli_fbase, "__TEXT", "__passkeys_js", &size);
-    RTInstallPageScript([[NSString alloc] initWithBytes:script length:size encoding:NSUTF8StringEncoding], ^(RTWebPage *page, NSString *text) { Received(page, text); }, ^{
+    sScript = RTInstallPageScript([[NSString alloc] initWithBytes:script length:size encoding:NSUTF8StringEncoding], ^(RTWebPage *page, NSString *text) { Received(page, text); }, ^{
         sPatch->unavailable = YES;
         RTSetPatch(sPatch, NO);
         RTPostStateChanged();
@@ -112,7 +113,7 @@ static void Install(RTPatch *patch) {
 
 static void Apply(RTPatch *patch) {
     if (!patch->on) Cancel();
-    RTSetPageScriptOn(patch->on);
+    RTSetPageScriptOn(sScript, patch->on);
 }
 
 RT_PATCH(Passkeys) {

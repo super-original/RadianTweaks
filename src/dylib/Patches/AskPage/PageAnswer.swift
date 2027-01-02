@@ -47,16 +47,47 @@ enum PageAnswer {
         }
     }
 
-    @Generable(description: "Concise synthesized answer grounded strictly in the page excerpts.")
+    // Implemented directly instead of using @Generable/@Guide, whose macro plugin only comes with Xcode.
     struct Draft: Sendable {
-        @Guide(description: "One short exact verbatim substring from the excerpts with the key evidence (no ellipses or edits), or empty string if nothing matches.")
         var source: String
-
-        @Guide(description: "True only if source and excerpts actually answer or logically determine the exact question asked; false if missing or about a different item, group, or version.")
         var supported: Bool
-
-        @Guide(description: "Only the final answer in 1–10 words, using exact arithmetic and logic. Compute totals when needed. Never copy source verbatim or invent claims. If unsupported, briefly say the page does not specify.")
         var answer: String
+
+        static var generationSchema: GenerationSchema {
+            GenerationSchema(
+                type: Self.self,
+                description: "Concise synthesized answer grounded strictly in the page excerpts.",
+                properties: [
+                    GenerationSchema.Property(
+                        name: "source",
+                        description: "One short exact verbatim substring from the excerpts with the key evidence (no ellipses or edits), or empty string if nothing matches.",
+                        type: String.self
+                    ),
+                    GenerationSchema.Property(
+                        name: "supported",
+                        description: "True only if source and excerpts actually answer or logically determine the exact question asked; false if missing or about a different item, group, or version.",
+                        type: Bool.self
+                    ),
+                    GenerationSchema.Property(
+                        name: "answer",
+                        description: "Only the final answer in 1–10 words, using exact arithmetic and logic. Compute totals when needed. Never copy source verbatim or invent claims. If unsupported, briefly say the page does not specify.",
+                        type: String.self
+                    ),
+                ]
+            )
+        }
+
+        var generatedContent: GeneratedContent {
+            let properties: [(String, any ConvertibleToGeneratedContent)] = [
+                ("source", source),
+                ("supported", supported),
+                ("answer", answer),
+            ]
+            return GeneratedContent(
+                properties: properties,
+                uniquingKeysWith: { _, second in second }
+            )
+        }
     }
 
     struct Chunk: Equatable, Sendable {
@@ -1543,5 +1574,13 @@ enum PageAnswer {
             return base
         }
         return String(base.dropLast())
+    }
+}
+
+extension PageAnswer.Draft: Generable {
+    init(_ content: GeneratedContent) throws {
+        self.source = try content.value(forProperty: "source")
+        self.supported = try content.value(forProperty: "supported")
+        self.answer = try content.value(forProperty: "answer")
     }
 }

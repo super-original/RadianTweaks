@@ -10,6 +10,7 @@
 | `src/dylib/Settings` | Adds the Tweaks page to the pages Radian draws |
 | `src/dylib/SafeMode`, `Updates`, `Test`, `DevTools` | What their names say |
 | `src/passkey` | Asks Safari for a passkey, for the Passkeys tweak |
+| `src/passwords` | Runs a browser Apple has approved, without a window, to ask Apple Passwords for the Passwords tweak |
 | `src/radianpatch` | Puts the add-on into Radian, takes it out, and handles updates |
 | `get.sh`, `install.sh` | Install the latest release, or build and install this folder |
 | `radian-cli` | The `radian` command, a changed copy of Ardia's |
@@ -32,7 +33,8 @@ The design follows [DiaTweaks](https://github.com/JaceThings/DiaTweaks). It has 
 - If another tweak leaves it nothing to do, set `.pointlessWith` to that tweak's key. Its switch is then greyed out while the other one is on.
 - For anything else, add hooks with `RTHook` in `.install`, change open windows in `.apply`, and list the classes it needs in `.classes`. If it needs something that isn't a class, check for that in `.available`. Give it a `.verify` that looks at Radian's views, not at your own hooks.
 - To change a value Radian passes to its SwiftUI views, use `RTChangeEnvironment`. `Updates.m` does. To replace a macOS function Radian calls, use `RTReplaceFunction`.
-- To run a script in web pages, use `RTInstallPageScript`. `Passkeys` does. Pages can send it anything, so check what arrives, and ask `findOrigin:` which site it's from. Never send `Runtime.enable`: sites can tell, and some captchas turn people away for it.
+- To run a script in web pages, use `RTInstallPageScript`. `Passkeys` and `Passwords` do. Pages can send it anything, so check what arrives, and ask `findOrigin:` or `findURL:` which site it's from. Never send `Runtime.enable`: sites can tell, and some captchas turn people away for it.
+- Everything must build with Apple's Command Line Tools alone (no full Xcode). Avoid Xcode-only Swift macros like `@State` (use `private typealias Stored = State` and `@Stored`), `@Generable`, and `@Guide`. CI builds with `DEVELOPER_DIR=/Library/Developer/CommandLineTools` to enforce this.
 - Radian's class names go in `StdPatch/Radian.h`.
 
 ## Pull requests

@@ -14,6 +14,11 @@ static inline NSString *_Nullable RTPatchPartOf(RTPatch *patch) { return patch->
 static inline RTColor RTPatchColor(RTPatch *patch) { return patch->color; }
 static inline NSString *_Nullable RTPatchGlyph(RTPatch *patch) { return patch->glyph; }
 static inline BOOL RTPatchUnavailable(RTPatch *patch) { return patch->unavailable; }
+static inline BOOL RTPatchNeedsConfirm(RTPatch *patch) { return patch->confirm != NULL; }
+static inline void RTConfirmPatch(RTPatch *patch, void (^ _Nonnull allow)(BOOL)) {
+    if (patch->confirm) patch->confirm(patch, allow);
+    else allow(YES);
+}
 
 int64_t RTPreviewMemory(NSView *container);
 void RTEndPreviewMemory(void);
